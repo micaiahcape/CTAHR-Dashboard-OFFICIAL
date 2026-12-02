@@ -2,7 +2,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDownload } from '@fortawesome/free-solid-svg-icons'
 import styles from "@/css/download.module.css"
 
-export default function DataDownload () {
+
+export default function DataDownload ({rawDataRows, aggRows} : {rawDataRows: any[], aggRows: Record<string, any>}) {
     /*
     function buildCsvFromRows(rowsForCsv: DataRow[]) {
         if (rowsForCsv.length === 0) return "";
@@ -83,7 +84,9 @@ export default function DataDownload () {
     return (
         <div className={styles["download-body"]}>
             <div>
-
+                {Object.keys(aggRows).map((feat: any) => (
+                    <p key={feat} className={styles["geoJSON-text"]}>{JSON.stringify(aggRows[feat])}</p>
+                ))}
             </div>
             <div className={styles["download-btn"]}>
                 <div className={styles["download-icon-holder"]}>

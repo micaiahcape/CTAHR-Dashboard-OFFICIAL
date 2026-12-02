@@ -40,6 +40,7 @@ interface DashboardProps<TRow, TFilter> {
             filterDescriptions: FilterDescription,
         }
         filterFn: (rows: TRow[], filter: TFilter) => Record<string, any>;
+        downloadFn: (rows: TRow[], filter: TFilter) => Array<Record<string, any>>
         colorCalculationFn: (agg: Record<string, any>, defaultColors?: [string, string], numWholeSegments?: number) => ColorThresholds;
         newGeoJSONFn: (originalGeoJSON: any, agg: Record<string, any>, appliedFilter?: Record<string, any>) => any;
     },
@@ -169,7 +170,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                         />
                     </MapContainer>
 
-                    <DataDownload />
+                    <DataDownload aggRows={aggByLocation}/>
 
                     {filterStatus.filterShown && (
                         <div style={{left: `${filterStatus.xPos*0.2}px`, top: `${filterStatus.yPos}px`}} className={styles["floating-filter"]}>

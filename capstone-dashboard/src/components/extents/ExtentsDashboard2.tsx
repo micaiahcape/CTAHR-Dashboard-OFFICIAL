@@ -101,6 +101,8 @@ function filterExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettin
         )
     })
 
+    console.log(filteredRows)
+
     // aggregate
     const terrestrialChangesByMoku: any = {};
     if (filterSettings.startYear === filterSettings.endYear && filterSettings.startYear < 0) {
@@ -124,6 +126,26 @@ function filterExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettin
     })
 
     return terrestrialChangesByMoku;
+}
+
+// for downloading the data
+function createDownloadableCSVFormat (rows: DataRow[], filterSettings: ExtentsFilterSettings) {
+    const aggregatedTotals = filterExtentsRows(rows, filterSettings)
+
+    const downloadable: Array<Record<string, any>>= []
+    Object.keys(aggregatedTotals).forEach(key => {
+        const row: Record<string, any> = {
+            moku: key,
+            year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
+            absolute_change: aggregatedTotals[key].absolute_change,
+            relative_change: aggregatedTotals[key].relative_change,
+        }
+        row[`value_${filterSettings.startYear}`] = aggregatedTotals[key].firstYearValue
+        row[`value_${filterSettings.endYear}`] = aggregatedTotals[key].lastYearValue
+        downloadable.push(row)
+    })
+
+    return downloadable
 }
 
 // returns an object in the format of {colors: [list of colors], thresholds: [list of values], ... }
@@ -246,6 +268,7 @@ export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStat
         parseGeoJSONFn: parseExtentsGeoJSON,
         establishFilterFn: establishExtentsFilters,
         filterFn: filterExtentsRows,
+        downloadFn: createDownloadableCSVFormat,
         colorCalculationFn: computeColorThresholds,
         newGeoJSONFn: aggregateGeoJSON,
     }

@@ -137,6 +137,26 @@ function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettin
     return filteredTotalsById;
 }
 
+// for downloading the data
+function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFilterSettings) {
+    const aggregatedTotals = filterFisheryRows(rows, filterSettings)
+
+    const downloadable: Array<Record<string, any>>= []
+    Object.keys(aggregatedTotals).forEach(key => {
+        const row = {
+            catchment_area: key,
+            value: aggregatedTotals[key],
+            unit: "USD",
+            year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
+            species: filterSettings.species,
+            ecosystem: filterSettings.ecosystem
+        }
+        downloadable.push(row)
+    })
+
+    return downloadable
+}
+
 // returns an object in the format of {colors: [list of colors], thresholds: [list of values], ... }
 function computeColorThresholds (
     aggTotals: Record<string, number>, 
@@ -251,6 +271,7 @@ export default function FisheriesDashboard2 ({filterStatus, dataType, showMap} :
         parseGeoJSONFn: parseFisheriesGeoJSON,
         establishFilterFn: establishFisheryFilters,
         filterFn: filterFisheryRows,
+        downloadFn: createDownloadableCSVFormat,
         colorCalculationFn: computeColorThresholds,
         newGeoJSONFn: aggregateGeoJSON,
     }

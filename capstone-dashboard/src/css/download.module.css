@@ -36,3 +36,9 @@
     width: 15%;
     z-index: 9999;
 }
+
+.geoJSON-text {
+    text-align: center;
+    font-size: 50%;
+    text-wrap: word-wrap;
+}
