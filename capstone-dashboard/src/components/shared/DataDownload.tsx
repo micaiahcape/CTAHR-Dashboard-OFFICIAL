@@ -16,14 +16,16 @@ export default function DataDownload ({rawDataRows, aggRows} : {rawDataRows: any
 
     const [selectedCols, setSelectedCols] = useState<Record<string, boolean>>(cols_status)
 
+    const narrowed_down_cols: string[] = []
+    Object.keys(selectedCols).forEach((col) => {if (selectedCols[col]) narrowed_down_cols.push(col)})
+
     function buildCsvFromRows(rowsForCsv: any[]) {
         if (rowsForCsv.length === 0) return "";
-        const cols = Object.keys(rowsForCsv[0])
         const escape = (v: unknown) => {
             const s = String(v ?? "");
             return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
         };
-        return [cols.join(","), ...rowsForCsv.map((r) => cols.map((c) => escape(r[c])).join(","))].join("\n");
+        return [narrowed_down_cols.join(","), ...rowsForCsv.map((r) => narrowed_down_cols.map((c) => escape(r[c])).join(","))].join("\n");
     }
     
     function triggerCsvDownload(filename: string, contents: string) {
@@ -68,19 +70,22 @@ export default function DataDownload ({rawDataRows, aggRows} : {rawDataRows: any
                 <p className={styles[""]}></p>
                 <div className={styles["table-wrapper"]}>
                     <table className={styles["data-table"]}>
-                        <thead>
-                            <tr>{Object.keys(aggRows[0]).map((key: any) => (<th className={styles["table-header"]}>{safe(key)}</th>))}</tr>
+                        <thead className={styles["table-header-container"]}>
+                            <tr>{narrowed_down_cols.map((key: any) => (<th className={styles["table-header"]}>{safe(key)}</th>))}</tr>
                         </thead>
                         <tbody>
                             {aggRows.map((row: any, index: number) => (
                                 <tr key={index}>
-                                    {Object.keys(row).map((key: string) => (
+                                    {narrowed_down_cols.map((key: string) => (
                                         <td className={styles["table-content"]}>{row[key]}</td>
                                     ))}
                                 </tr>
                             ))}
+                            
                         </tbody>
+                        {(aggRows.length > 15) && <tfoot className={styles["table-content"]}><i>...{aggRows.length-15} more rows hidden</i></tfoot>}
                     </table>
+                    
                 </div>
             </div>
             <div className={styles["download-btn"]}>

@@ -72,6 +72,12 @@
     white-space: nowrap;      /* the key line: header never wraps */
 }
 
+.table-header-container {
+    border-bottom: 3px solid grey;
+    top: 0;
+    position: sticky;
+}
+
 .table-content {
     border: 1px dotted grey;
     font-size: 65%;
