@@ -103,6 +103,9 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
     // actually filter the rows here. This turns it into the form of {location1: value1, location2: value2, location3: value3}
     const aggByLocation = uniqFunctions.filterFn(rowData, currentFilter as TFilter);
 
+    // filter the rows in a way so it's download-ready.
+    const downloadableRows = uniqFunctions.downloadFn(rowData, currentFilter as TFilter);
+
     // compute color breakdown. Returns an object for showing the thresholds and colors.
     // e.g. {thresholds: [0, 100, 200], colors: ["red", "green", "blue", "yellow"], thresholdDisplays: ["0K", "0.1K", "0.2K"]}
     const colorBreakdowns = uniqFunctions.colorCalculationFn(aggByLocation, colorRange, numWholeSegments);
@@ -170,7 +173,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                         />
                     </MapContainer>
 
-                    <DataDownload aggRows={aggByLocation}/>
+                    <DataDownload aggRows={downloadableRows}/>
 
                     {filterStatus.filterShown && (
                         <div style={{left: `${filterStatus.xPos*0.2}px`, top: `${filterStatus.yPos}px`}} className={styles["floating-filter"]}>
@@ -184,23 +187,6 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                     )}
                 </div>}
             </div>
-      
-            {/* Right panel */}
-            {/*<div className={styles["right-panel"]}>
-
-                <div className={styles["right-panel-tabs"]}>
-                    <button className={`${styles["rp-tab"]} ${activeTab === "filter" ? styles.active : ""}}`} 
-                    onClick={() => setActiveTab("filter")}>Filter</button>
-                    <button className={`${styles["rp-tab"]} ${activeTab === "viz" ? styles.active : ""}}`} onClick={() => setActiveTab("viz")}>Data View</button>
-                </div>
-
-                <div style={{padding: "5% 5%"}}>
-
-                    {activeTab === "viz" && (<p>My bad chat this will work</p>
-
-                    )}
-                </div>
-            </div>*/}
         </div>
     );
 }

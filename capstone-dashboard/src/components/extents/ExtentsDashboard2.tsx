@@ -136,9 +136,10 @@ function createDownloadableCSVFormat (rows: DataRow[], filterSettings: ExtentsFi
     Object.keys(aggregatedTotals).forEach(key => {
         const row: Record<string, any> = {
             moku: key,
+            ecosystem: filterSettings.ecosystem,
             year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
-            absolute_change: aggregatedTotals[key].absolute_change,
-            relative_change: aggregatedTotals[key].relative_change,
+            absolute_change: aggregatedTotals[key].absolute_change.toFixed(2),
+            relative_change: aggregatedTotals[key].relative_change.toFixed(2),
         }
         row[`value_${filterSettings.startYear}`] = aggregatedTotals[key].firstYearValue
         row[`value_${filterSettings.endYear}`] = aggregatedTotals[key].lastYearValue

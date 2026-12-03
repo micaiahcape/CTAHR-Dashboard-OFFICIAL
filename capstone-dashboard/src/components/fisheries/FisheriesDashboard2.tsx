@@ -145,7 +145,7 @@ function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFi
     Object.keys(aggregatedTotals).forEach(key => {
         const row = {
             catchment_area: key,
-            value: aggregatedTotals[key],
+            value: aggregatedTotals[key].toFixed(2),
             unit: "USD",
             year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
             species: filterSettings.species,
