@@ -80,10 +80,28 @@
     color: gray;
 }
 
+.column-option {
+    text-align: center;
+    padding: 1% 3%;
+    border: 1px solid grey;
+    border-radius: 999px;
+    display: inline-block;
+    margin: 1% 4% 1% 0;
+    font-size: 75%;
+    user-select: none;
+}
 
+.column-option:hover{
+    cursor: pointer;
+}
+
+.column-option.active{
+    background-color: #d94801
+}
 
 .geoJSON-text {
     text-align: center;
     font-size: 50%;
     text-wrap: word-wrap;
 }
+
