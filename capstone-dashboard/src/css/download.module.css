@@ -38,9 +38,10 @@
 }
 
 .download-menu {
+    display: none;
     background-color: #1c1c1c;
-    width: 150%;
-    margin-left: -50%;
+    width: 200%;
+    margin-left: -100%;
     padding: 3% 5% 3% 5%;
 }
 
@@ -66,7 +67,7 @@
 
 .table-header {
     border: 1px dotted grey;
-    font-size: 75%;
+    font-size: 85%;
     text-align: center;
     padding: 2px 6px;
     white-space: nowrap;      /* the key line: header never wraps */
@@ -76,14 +77,22 @@
     border-bottom: 3px solid grey;
     top: 0;
     position: sticky;
+    background-color: #1c1c1c;
 }
 
 .table-content {
     border: 1px dotted grey;
-    font-size: 65%;
+    font-size: 75%;
     text-align: center;
     padding: 2px 6px;
     color: gray;
+}
+
+.table-footer {
+    text-align: center;
+    color: grey;
+    font-size: 85%;
+    
 }
 
 .column-option {
@@ -93,7 +102,7 @@
     border-radius: 999px;
     display: inline-block;
     margin: 1% 4% 1% 0;
-    font-size: 75%;
+    font-size: 85%;
     user-select: none;
 }
 

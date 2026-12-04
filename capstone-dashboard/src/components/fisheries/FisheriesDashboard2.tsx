@@ -1,7 +1,6 @@
 import { interpolate, formatCurrency, getContrastColor } from "../shared/helpers";
 import DashboardTemplate from "../dashboard/DashboardTemplate";
 import { FilterStatus } from "../dashboard/DashboardFINAL";
-import { useState } from "react";
 
 export interface DataRow {
   	year: number;
@@ -117,6 +116,8 @@ function establishFisheryFilters (data: DataRow[]) {
 
 // returns an object in the format of {location1: value1, location2: value2, ... }
 function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettings) {
+    console.log(filterSettings)
+    console.log(rows)
     const filteredRows =  rows.filter((row) => {
         return (
             (filterSettings.startYear === null || row.year >= filterSettings.startYear) &&
@@ -128,12 +129,23 @@ function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettin
         )
     })
 
-    // aggregate
-    const filteredTotalsById: Record<string, number> = {};
-	filteredRows.forEach((row) => {
-		filteredTotalsById[row.area_name] = (filteredTotalsById[row.area_name] || 0) + row.exchange_value;
-	});
+    console.log(filteredRows)
 
+    // aggregate
+    const filteredTotalsById: Record<string, Record<string, any>> = {};
+	filteredRows.forEach((row) => {
+        if (!filteredTotalsById[row.area_name]) {
+            filteredTotalsById[row.area_name] = {
+                county: row.county,
+                exchange_value: row.exchange_value
+            }
+        } else {
+            filteredTotalsById[row.area_name].exchange_value += row.exchange_value
+        }
+		
+	});
+    
+    console.log(filteredTotalsById)
     return filteredTotalsById;
 }
 
@@ -144,8 +156,9 @@ function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFi
     const downloadable: Array<Record<string, any>>= []
     Object.keys(aggregatedTotals).forEach(key => {
         const row = {
-            catchment_area: key,
-            value: aggregatedTotals[key].toFixed(2),
+            catchment_area: key.includes("Catchment Area") ? key.split(" ")[2] : key,
+            county: aggregatedTotals[key].county,
+            exchange_value: aggregatedTotals[key].exchange_value.toFixed(2),
             unit: "USD",
             year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
             species: filterSettings.species,
@@ -159,13 +172,13 @@ function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFi
 
 // returns an object in the format of {colors: [list of colors], thresholds: [list of values], ... }
 function computeColorThresholds (
-    aggTotals: Record<string, number>, 
+    aggTotals: Record<string, any>, 
     defaultColors: [string, string] = ["#f7fbff", "#ff5100"], 
     numWholeSegments: number = 2) {
     
     let sorted: number[]
     
-    sorted = Object.values(aggTotals).sort((a, b) => a - b);
+    sorted = Object.values(aggTotals).map((ev: Record<string, any>) => ev.exchange_value).sort((a, b) => a - b);
     const percent1 = Math.round(sorted[Math.floor(sorted.length * 0.1)])
     const percent9 = Math.round(sorted[Math.floor(sorted.length * 0.9)])
 
@@ -210,6 +223,7 @@ function computeColorThresholds (
 
 // standardize everything to value
 function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
+    // console.log(agg)
     return ({
         ...originalGeoJSON,
         features: originalGeoJSON?.features.map((feature: any) => {
@@ -218,7 +232,8 @@ function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
                 ...feature,
                 properties: {
                     name: key,
-                    value: agg[key] || 0,
+                    county: agg[key] ? agg[key].county : "",
+                    value: agg[key] ? agg[key].exchange_value : 0,
                 },
             };
         }).filter((feature: any) =>
@@ -239,13 +254,15 @@ function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings, c
         return colorThresholds.colors[index];
     }
 
+    
+
     const value = Number(feat?.properties?.value ?? 0)
     let formattedValue: string = formatCurrency(value)
     const bgcolor = value != 0 ? getColor(value) : "#b5bdc9"
 
     return (
         <div>
-            <p style={{ fontSize: "15px", fontWeight: "bold", paddingBottom: "3%" }}>{feat.properties.name}</p>
+            <p style={{ fontSize: "15px", fontWeight: "bold", paddingBottom: "3%" }}>{feat.properties.name} ({feat.properties.county} County)</p>
             <p>Exchange Value: <b style={{backgroundColor: `${bgcolor}`, color: `${getContrastColor(bgcolor)}`, padding: "1px 2px", fontSize: "15px"}}>{formattedValue}</b></p>
             <p>Year: {appliedFilters.startYear ?? "start"} - {appliedFilters.endYear ?? "end"}</p>
             <p>Species: {appliedFilters.species || "All"}</p>

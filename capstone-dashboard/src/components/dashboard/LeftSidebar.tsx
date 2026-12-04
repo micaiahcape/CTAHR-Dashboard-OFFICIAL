@@ -24,15 +24,18 @@ export default function LeftSidebar({ layer, setLayer, datatype, setDatatype, on
   const [filterShown, setFilterShown] = useState(false)
 
   const handleLayer = (val: string) => {
+    console.log("======================> CHANGING MAP")
     setFilterShown(false)
     setLayer(val);
     onLayerChange?.();
   };
 
   const handleDataType = (val: string) => {
+    console.log("======================> CHANGING MAP")
     onFilterShownChange(false, -1, -1)
     setFilterShown(false)
     setDatatype(val);
+    
   };
 
   const handleFilterDisplayChange = (evt: React.MouseEvent<HTMLDivElement>) => {

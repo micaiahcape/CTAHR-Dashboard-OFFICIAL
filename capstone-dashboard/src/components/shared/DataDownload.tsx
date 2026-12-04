@@ -4,7 +4,10 @@ import styles from "@/css/download.module.css"
 import React, { useState, useMemo } from 'react'
 
 export default function DataDownload ({rawDataRows, aggRows} : {rawDataRows: any, aggRows: Array<Record<string, any>>[]}) {
+    if (aggRows.length == 0) return <></>
+
     const cols_ref = Object.keys(aggRows[0])
+    const overflow_rows = 15
 
     const cols_status = useMemo(() => {
         const cols_status_obj: Record<string, boolean> = {}
@@ -71,11 +74,15 @@ export default function DataDownload ({rawDataRows, aggRows} : {rawDataRows: any
                 <div className={styles["table-wrapper"]}>
                     <table className={styles["data-table"]}>
                         <thead className={styles["table-header-container"]}>
-                            <tr>{narrowed_down_cols.map((key: any) => (<th className={styles["table-header"]}>{safe(key)}</th>))}</tr>
+                            <tr>
+                                {narrowed_down_cols.map((key: any) => (
+                                     <th className={styles["table-header"]}>{safe(key)}</th>
+                                ))}
+                            </tr>
                         </thead>
                         <tbody>
                             {aggRows.map((row: any, index: number) => (
-                                <tr key={index}>
+                                (index < overflow_rows) && <tr key={index}>
                                     {narrowed_down_cols.map((key: string) => (
                                         <td className={styles["table-content"]}>{row[key]}</td>
                                     ))}
@@ -83,9 +90,9 @@ export default function DataDownload ({rawDataRows, aggRows} : {rawDataRows: any
                             ))}
                             
                         </tbody>
-                        {(aggRows.length > 15) && <tfoot className={styles["table-content"]}><i>...{aggRows.length-15} more rows hidden</i></tfoot>}
+                        
                     </table>
-                    
+                    {(aggRows.length > overflow_rows) && <div className={styles["table-footer"]}><i>...{aggRows.length - overflow_rows} more rows hidden</i></div>}
                 </div>
             </div>
             <div className={styles["download-btn"]}>

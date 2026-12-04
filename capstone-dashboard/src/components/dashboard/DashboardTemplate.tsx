@@ -77,9 +77,15 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
             const json = await geo.json()
             setGeoData(json)
         }
-        loadData();
-        console.log(`finished getting data from: ${geoJSONPath}`)
-    }, []);
+        if (showMap && !geoData) {
+            loadData();
+            console.log(`finished getting data from: ${geoJSONPath}`)
+        } else {
+            console.log("nothing to fetch here...")
+        }
+    }, [showMap]);
+
+    // ==============> these functions below will only run ONCE, when the component mounts.
 
     // convert geoJSON into rows
     const rowData: any = useMemo(() => geoData ? uniqFunctions.parseGeoJSONFn(geoData) : null, [geoData])
@@ -87,31 +93,37 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
     // extract filter ranges from rows
     const filterInfo = useMemo(() => rowData ? uniqFunctions.establishFilterFn(rowData) : null, [rowData])
 
-    if (!rowData || rowData.length == 0) return <div>Loading...</div>;
-
     const defaultFilter = filterInfo ? filterInfo.defaultFilter : {}
 
     // find the default filter
-    if (Object.keys(currentFilter as Object).length <= 0) {
+    if (Object.keys(currentFilter as Object).length == 0 && Object.keys(defaultFilter as Object).length > 0) {
         setCurrentFilter(defaultFilter)
     }
 
-    if (Object.keys(currentFilter as Object).length <= 0 || !filterInfo) return <div>Loading...</div>;
+    // ==============> these functions below will only run when the filter is established/changed.
 
-    // ======== if filter isn't loaded, it short circuits here. ========
+    const processed = useMemo(() => {
+        // if the rows nor filters are established, the data will not get processed.
+        if (Object.keys(currentFilter as Object).length <= 0 || !filterInfo || !rowData) return null;
 
-    // actually filter the rows here. This turns it into the form of {location1: value1, location2: value2, location3: value3}
-    const aggByLocation = uniqFunctions.filterFn(rowData, currentFilter as TFilter);
+        // actually filter the rows here. This turns it into the form of {location1: value1, location2: value2, location3: value3}
+        const aggByLocation = uniqFunctions.filterFn(rowData, currentFilter as TFilter)
 
-    // filter the rows in a way so it's download-ready.
-    const downloadableRows = uniqFunctions.downloadFn(rowData, currentFilter as TFilter);
+        // filter the rows in a way so it's download-ready.
+        const downloadableRows = uniqFunctions.downloadFn(rowData, currentFilter as TFilter)
+
+        // reaggregate to GeoJSON
+        const newGeoJSON = uniqFunctions.newGeoJSONFn(geoData, aggByLocation)
+
+        return { aggByLocation, downloadableRows, newGeoJSON }
+
+    }, [currentFilter])
 
     // compute color breakdown. Returns an object for showing the thresholds and colors.
     // e.g. {thresholds: [0, 100, 200], colors: ["red", "green", "blue", "yellow"], thresholdDisplays: ["0K", "0.1K", "0.2K"]}
-    const colorBreakdowns = uniqFunctions.colorCalculationFn(aggByLocation, colorRange, numWholeSegments);
+    const colorBreakdowns = useMemo(() => processed ? uniqFunctions.colorCalculationFn(processed.aggByLocation, colorRange, numWholeSegments) : null, [colorRange, numWholeSegments, currentFilter])
 
-    // reaggregate to GeoJSON
-    const newGeoJSON = uniqFunctions.newGeoJSONFn(geoData, aggByLocation)
+    if (Object.keys(currentFilter as Object).length <= 0 || !filterInfo || !rowData || !processed || !colorBreakdowns) return <p>loading...</p>
 
     /* ============ STATE CHANGING FUNCTIONS BELOW. CALLED BY CHILD COMPONENTS ============ */
 
@@ -164,7 +176,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                         <TileLayer attribution="Tiles &copy; Esri" url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" />
                         <ZoomControl position="topright" />
                         <GeoJSONLayer
-                            geoData={newGeoJSON}
+                            geoData={processed.newGeoJSON}
                             filter={currentFilter}
                             selectedArea={selectedArea}
                             colorBreakdowns={colorBreakdowns}
@@ -173,7 +185,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                         />
                     </MapContainer>
 
-                    <DataDownload aggRows={downloadableRows}/>
+                    <DataDownload aggRows={processed.downloadableRows}/>
 
                     {filterStatus.filterShown && (
                         <div style={{left: `${filterStatus.xPos*0.2}px`, top: `${filterStatus.yPos}px`}} className={styles["floating-filter"]}>

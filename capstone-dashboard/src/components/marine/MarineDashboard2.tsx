@@ -127,8 +127,6 @@ function filterMarineRows (rows: MarineRow[], filterSettings: MarineFilterSettin
         return (filterSettings.year == -1 || row.year == filterSettings.year)
     })
 
-    console.log(filteredRows)
-
     const valueByMoku: Record<string, any> = {}
     filteredRows.forEach(r => {
         const currVar = displayToColumn[filterSettings.variable as keyof typeof displayToColumn]
@@ -155,10 +153,11 @@ function createDownloadableCSVFormat (rows: MarineRow[], filterSettings: MarineF
     filteredRows.forEach(r => {
         const currVar = displayToColumn[filterSettings.variable as keyof typeof displayToColumn]
         const row = {
-            moku: r.moku_key,
+            moku: r.moku_key.split("_")[0],
+            island:  r.moku_key.split("_")[1],
             value: currVar ? r.measurements[currVar.column] : -1,
             unit: currVar.safeUnit,
-            variable_display: filterSettings.variable,
+            variable: filterSettings.variable,
             year: filterSettings.year,
         }
         downloadable.push(row)

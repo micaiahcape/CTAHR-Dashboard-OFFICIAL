@@ -101,8 +101,6 @@ function filterExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettin
         )
     })
 
-    console.log(filteredRows)
-
     // aggregate
     const terrestrialChangesByMoku: any = {};
     if (filterSettings.startYear === filterSettings.endYear && filterSettings.startYear < 0) {
@@ -135,14 +133,15 @@ function createDownloadableCSVFormat (rows: DataRow[], filterSettings: ExtentsFi
     const downloadable: Array<Record<string, any>>= []
     Object.keys(aggregatedTotals).forEach(key => {
         const row: Record<string, any> = {
-            moku: key,
+            moku: key.split("_")[0],
+            island: key.split("_")[1],
             ecosystem: filterSettings.ecosystem,
             year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
-            absolute_change: aggregatedTotals[key].absolute_change.toFixed(2),
-            relative_change: aggregatedTotals[key].relative_change.toFixed(2),
+            abs_change_km2: aggregatedTotals[key].absolute_change.toFixed(2),
+            rel_change_percent: aggregatedTotals[key].relative_change.toFixed(2),
         }
-        row[`value_${filterSettings.startYear}`] = aggregatedTotals[key].firstYearValue
-        row[`value_${filterSettings.endYear}`] = aggregatedTotals[key].lastYearValue
+        row[`${filterSettings.startYear}_km2`] = aggregatedTotals[key].firstYearValue
+        row[`${filterSettings.endYear}_km2`] = aggregatedTotals[key].lastYearValue
         downloadable.push(row)
     })
 
