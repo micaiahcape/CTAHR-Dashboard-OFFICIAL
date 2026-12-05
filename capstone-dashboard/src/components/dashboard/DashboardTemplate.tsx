@@ -40,7 +40,10 @@ interface DashboardProps<TRow, TFilter> {
             filterDescriptions: FilterDescription,
         }
         filterFn: (rows: TRow[], filter: TFilter) => Record<string, any>;
-        downloadFn: (rows: TRow[], filter: TFilter) => Array<Record<string, any>>
+        downloadFn: (rows: TRow[], filter: TFilter) => {
+            raw_downloadable: Record<string, any>[] | [],
+            agg_downloadable: Record<string, any>[] | [],
+        }
         colorCalculationFn: (agg: Record<string, any>, defaultColors?: [string, string], numWholeSegments?: number) => ColorThresholds;
         newGeoJSONFn: (originalGeoJSON: any, agg: Record<string, any>, appliedFilter?: Record<string, any>) => any;
     },
@@ -110,12 +113,12 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
         const aggByLocation = uniqFunctions.filterFn(rowData, currentFilter as TFilter)
 
         // filter the rows in a way so it's download-ready.
-        const downloadableRows = uniqFunctions.downloadFn(rowData, currentFilter as TFilter)
+        const {raw_downloadable, agg_downloadable} = uniqFunctions.downloadFn(rowData, currentFilter as TFilter)
 
         // reaggregate to GeoJSON
         const newGeoJSON = uniqFunctions.newGeoJSONFn(geoData, aggByLocation)
 
-        return { aggByLocation, downloadableRows, newGeoJSON }
+        return { aggByLocation, raw_downloadable, agg_downloadable, newGeoJSON }
 
     }, [currentFilter])
 
@@ -185,7 +188,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                         />
                     </MapContainer>
 
-                    <DataDownload aggRows={processed.downloadableRows}/>
+                    <DataDownload rawRows={processed.raw_downloadable} aggRows={processed.agg_downloadable}/>
 
                     {filterStatus.filterShown && (
                         <div style={{left: `${filterStatus.xPos*0.2}px`, top: `${filterStatus.yPos}px`}} className={styles["floating-filter"]}>

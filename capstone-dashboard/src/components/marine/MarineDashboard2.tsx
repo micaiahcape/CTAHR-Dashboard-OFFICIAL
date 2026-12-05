@@ -149,7 +149,7 @@ function createDownloadableCSVFormat (rows: MarineRow[], filterSettings: MarineF
         return (filterSettings.year == -1 || row.year == filterSettings.year)
     })
 
-    const downloadable: Array<Record<string, any>>= []
+    const agg_downloadable: Array<Record<string, any>>= []
     filteredRows.forEach(r => {
         const currVar = displayToColumn[filterSettings.variable as keyof typeof displayToColumn]
         const row = {
@@ -160,10 +160,13 @@ function createDownloadableCSVFormat (rows: MarineRow[], filterSettings: MarineF
             variable: filterSettings.variable,
             year: filterSettings.year,
         }
-        downloadable.push(row)
+        agg_downloadable.push(row)
     })
 
-    return downloadable
+    // no raw data to download
+    const raw_downloadable: never[] = []
+
+    return {raw_downloadable, agg_downloadable}
 }
 
 function computeColorThresholds (

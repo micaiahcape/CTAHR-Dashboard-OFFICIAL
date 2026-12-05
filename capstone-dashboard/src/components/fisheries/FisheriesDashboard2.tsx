@@ -114,7 +114,7 @@ function establishFisheryFilters (data: DataRow[]) {
     return { filterOptions, defaultFilter, filterDescriptions };
 }
 
-// returns an object in the format of {location1: value1, location2: value2, ... }
+// helper function
 function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettings) {
     console.log(filterSettings)
     console.log(rows)
@@ -128,9 +128,12 @@ function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettin
             (filterSettings.ecosystem === "All Ecosystems" || row.ecosystem_type === filterSettings.ecosystem)
         )
     })
+    return filteredRows
+}
 
-    console.log(filteredRows)
-
+// returns an object in the format of {location1: value1, location2: value2, ... }
+function aggregateFisheryTotals (rows: DataRow[], filterSettings: FisheryFilterSettings) {
+    const filteredRows: DataRow[] = filterFisheryRows(rows, filterSettings)
     // aggregate
     const filteredTotalsById: Record<string, Record<string, any>> = {};
 	filteredRows.forEach((row) => {
@@ -142,7 +145,6 @@ function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettin
         } else {
             filteredTotalsById[row.area_name].exchange_value += row.exchange_value
         }
-		
 	});
     
     console.log(filteredTotalsById)
@@ -151,9 +153,16 @@ function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettin
 
 // for downloading the data
 function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFilterSettings) {
-    const aggregatedTotals = filterFisheryRows(rows, filterSettings)
 
-    const downloadable: Array<Record<string, any>>= []
+    const raw_downloadable: DataRow[] = filterFisheryRows(rows, filterSettings)
+
+    raw_downloadable.forEach(e => {
+        e.exchange_value = Number(e.exchange_value.toFixed(2))
+    })
+
+    const aggregatedTotals = aggregateFisheryTotals(rows, filterSettings)
+
+    const agg_downloadable: Array<Record<string, any>>= []
     Object.keys(aggregatedTotals).forEach(key => {
         const row = {
             catchment_area: key.includes("Catchment Area") ? key.split(" ")[2] : key,
@@ -164,10 +173,10 @@ function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFi
             species: filterSettings.species,
             ecosystem: filterSettings.ecosystem
         }
-        downloadable.push(row)
+        agg_downloadable.push(row)
     })
 
-    return downloadable
+    return {raw_downloadable, agg_downloadable}
 }
 
 // returns an object in the format of {colors: [list of colors], thresholds: [list of values], ... }
@@ -287,7 +296,7 @@ export default function FisheriesDashboard2 ({filterStatus, dataType, showMap} :
     const fisheryFunctions = {
         parseGeoJSONFn: parseFisheriesGeoJSON,
         establishFilterFn: establishFisheryFilters,
-        filterFn: filterFisheryRows,
+        filterFn: aggregateFisheryTotals,
         downloadFn: createDownloadableCSVFormat,
         colorCalculationFn: computeColorThresholds,
         newGeoJSONFn: aggregateGeoJSON,

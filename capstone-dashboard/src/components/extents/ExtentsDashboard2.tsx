@@ -101,6 +101,12 @@ function filterExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettin
         )
     })
 
+    return filteredRows
+}
+
+function aggregateExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettings) {
+    const filteredRows = filterExtentsRows(rows, filterSettings)
+
     // aggregate
     const terrestrialChangesByMoku: any = {};
     if (filterSettings.startYear === filterSettings.endYear && filterSettings.startYear < 0) {
@@ -128,9 +134,11 @@ function filterExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettin
 
 // for downloading the data
 function createDownloadableCSVFormat (rows: DataRow[], filterSettings: ExtentsFilterSettings) {
-    const aggregatedTotals = filterExtentsRows(rows, filterSettings)
+    const raw_downloadable = filterExtentsRows(rows, filterSettings)
+    
+    const aggregatedTotals = aggregateExtentsRows(raw_downloadable, filterSettings)
 
-    const downloadable: Array<Record<string, any>>= []
+    const agg_downloadable: Array<Record<string, any>>= []
     Object.keys(aggregatedTotals).forEach(key => {
         const row: Record<string, any> = {
             moku: key.split("_")[0],
@@ -142,10 +150,11 @@ function createDownloadableCSVFormat (rows: DataRow[], filterSettings: ExtentsFi
         }
         row[`${filterSettings.startYear}_km2`] = aggregatedTotals[key].firstYearValue
         row[`${filterSettings.endYear}_km2`] = aggregatedTotals[key].lastYearValue
-        downloadable.push(row)
+        agg_downloadable.push(row)
     })
 
-    return downloadable
+   
+    return { raw_downloadable, agg_downloadable }
 }
 
 // returns an object in the format of {colors: [list of colors], thresholds: [list of values], ... }
@@ -267,7 +276,7 @@ export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStat
     const extentsFunctions = {
         parseGeoJSONFn: parseExtentsGeoJSON,
         establishFilterFn: establishExtentsFilters,
-        filterFn: filterExtentsRows,
+        filterFn: aggregateExtentsRows,
         downloadFn: createDownloadableCSVFormat,
         colorCalculationFn: computeColorThresholds,
         newGeoJSONFn: aggregateGeoJSON,
