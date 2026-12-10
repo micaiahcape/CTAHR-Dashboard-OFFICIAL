@@ -5,9 +5,13 @@ import { MapContainer, TileLayer, ZoomControl } from "react-leaflet";
 import L, { LatLngExpression } from "leaflet";
 import GeoJSONLayer from "../shared/GeoJSONLayer";
 import DashboardFilterMenu from "../shared/DashboardFilterMenu";
+import DataDownload from "../shared/DataDownload";
 import Legend from "../shared/Legend";
 import styles from "@/css/dashboard.module.css";
-import { FilterStatus } from "./DashboardFINAL";
+import { FilterPosition } from "./DashboardFINAL";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faX, faSliders } from '@fortawesome/free-solid-svg-icons'
+// @ts-ignore
 import "leaflet/dist/leaflet.css";
 
 export interface ColorThresholds {
@@ -27,9 +31,9 @@ export interface FilterDescription {
 
 const position: LatLngExpression = [20.5, -157.5];
 
-interface DashboardProps<TRow, TFilter> {
+interface DashboardProps<TRow, TFilter extends Record<string, any>> {
     geoJSONPath: string,
-    filterStatus: FilterStatus
+    filterPosition: FilterPosition
     showMap: boolean,
     uniqFunctions: {
         parseGeoJSONFn: (rawGeoJSON: any[]) => TRow[];
@@ -39,6 +43,10 @@ interface DashboardProps<TRow, TFilter> {
             filterDescriptions: FilterDescription,
         }
         filterFn: (rows: TRow[], filter: TFilter) => Record<string, any>;
+        downloadFn: (rows: TRow[], filter: TFilter) => {
+            raw_downloadable: Record<string, any>[] | [],
+            agg_downloadable: Record<string, any>[] | [],
+        }
         colorCalculationFn: (agg: Record<string, any>, defaultColors?: [string, string], numWholeSegments?: number) => ColorThresholds;
         newGeoJSONFn: (originalGeoJSON: any, agg: Record<string, any>, appliedFilter?: Record<string, any>) => any;
     },
@@ -53,7 +61,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
     geoJSONPath,
     uniqFunctions,
     showMap,
-    filterStatus,
+    filterPosition,
     getToolTip,
     getTitle,
 } : DashboardProps<TRow, TFilter>) {
@@ -63,6 +71,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
 
     // filters
     const [currentFilter, setCurrentFilter] = useState<TFilter | {}>({})
+    const [filterShown, setFilterShown] = useState<Boolean>(false)
 
     // for the legend
     const [colorRange, setColorRange] = useState<[string, string] | undefined>()
@@ -75,9 +84,15 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
             const json = await geo.json()
             setGeoData(json)
         }
-        loadData();
-        console.log(`finished getting data from: ${geoJSONPath}`)
-    }, []);
+        if (showMap && !geoData) {
+            loadData();
+            console.log(`finished getting data from: ${geoJSONPath}`)
+        } else {
+            console.log("nothing to fetch here...")
+        }
+    }, [showMap]);
+
+    // ==============> these functions below will only run ONCE, when the component mounts.
 
     // convert geoJSON into rows
     const rowData: any = useMemo(() => geoData ? uniqFunctions.parseGeoJSONFn(geoData) : null, [geoData])
@@ -85,28 +100,37 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
     // extract filter ranges from rows
     const filterInfo = useMemo(() => rowData ? uniqFunctions.establishFilterFn(rowData) : null, [rowData])
 
-    if (!rowData || rowData.length == 0) return <div>Loading...</div>;
-
     const defaultFilter = filterInfo ? filterInfo.defaultFilter : {}
 
     // find the default filter
-    if (Object.keys(currentFilter as Object).length <= 0) {
+    if (Object.keys(currentFilter as Object).length == 0 && Object.keys(defaultFilter as Object).length > 0) {
         setCurrentFilter(defaultFilter)
     }
 
-    if (Object.keys(currentFilter as Object).length <= 0 || !filterInfo) return <div>Loading...</div>;
+    // ==============> these functions below will only run when the filter is established/changed.
 
-    // ======== if filter isn't loaded, it short circuits here. ========
+    const processed = useMemo(() => {
+        // if the rows nor filters are established, the data will not get processed.
+        if (Object.keys(currentFilter as Object).length <= 0 || !filterInfo || !rowData) return null;
 
-    // actually filter the rows here. This turns it into the form of {location1: value1, location2: value2, location3: value3}
-    const aggByLocation = uniqFunctions.filterFn(rowData, currentFilter as TFilter);
+        // actually filter the rows here. This turns it into the form of {location1: value1, location2: value2, location3: value3}
+        const aggByLocation = uniqFunctions.filterFn(rowData, currentFilter as TFilter)
+
+        // filter the rows in a way so it's download-ready.
+        const {raw_downloadable, agg_downloadable} = uniqFunctions.downloadFn(rowData, currentFilter as TFilter)
+
+        // reaggregate to GeoJSON
+        const newGeoJSON = uniqFunctions.newGeoJSONFn(geoData, aggByLocation)
+
+        return { aggByLocation, raw_downloadable, agg_downloadable, newGeoJSON }
+
+    }, [currentFilter])
 
     // compute color breakdown. Returns an object for showing the thresholds and colors.
     // e.g. {thresholds: [0, 100, 200], colors: ["red", "green", "blue", "yellow"], thresholdDisplays: ["0K", "0.1K", "0.2K"]}
-    const colorBreakdowns = uniqFunctions.colorCalculationFn(aggByLocation, colorRange, numWholeSegments);
+    const colorBreakdowns = useMemo(() => processed ? uniqFunctions.colorCalculationFn(processed.aggByLocation, colorRange, numWholeSegments) : null, [colorRange, numWholeSegments, currentFilter])
 
-    // reaggregate to GeoJSON
-    const newGeoJSON = uniqFunctions.newGeoJSONFn(geoData, aggByLocation)
+    if (Object.keys(currentFilter as Object).length <= 0 || !filterInfo || !rowData || !processed || !colorBreakdowns) return <p>loading...</p>
 
     /* ============ STATE CHANGING FUNCTIONS BELOW. CALLED BY CHILD COMPONENTS ============ */
 
@@ -148,6 +172,12 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
     return (
         <div className={styles["dashboard-main"]}>
             <div className={styles["central-panel"]}>
+
+                {/* toggle filter button */}
+                {!filterShown && <div style={{left: 0, top: filterPosition.yPos + "px"}} className={styles["left-nav-filter-btn"]} onClick={() => setFilterShown(!filterShown)}>
+                    
+                    <FontAwesomeIcon icon={faSliders} className={styles["left-nav-filter-icon"]}/> 
+                </div>}
                 
                 <div className={styles["summary-display"]}>{getTitle(currentFilter as TFilter).mapTitle}</div>
 
@@ -159,7 +189,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                         <TileLayer attribution="Tiles &copy; Esri" url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" />
                         <ZoomControl position="topright" />
                         <GeoJSONLayer
-                            geoData={newGeoJSON}
+                            geoData={processed.newGeoJSON}
                             filter={currentFilter}
                             selectedArea={selectedArea}
                             colorBreakdowns={colorBreakdowns}
@@ -168,9 +198,12 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                         />
                     </MapContainer>
 
-                    {filterStatus.filterShown && (
-                        <div style={{left: `${filterStatus.xPos*0.2}px`, top: `${filterStatus.yPos}px`}} className={styles["floating-filter"]}>
-                            <DashboardFilterMenu 
+                    <DataDownload rawRows={processed.raw_downloadable} aggRows={processed.agg_downloadable}/>
+
+                    {filterShown && (
+                        <div style={{left: `${filterPosition.xPos}px`, top: `${filterPosition.yPos}px`}} className={styles["floating-filter"]}>
+                            <DashboardFilterMenu
+                                setShown={setFilterShown}
                                 filterOptions={filterInfo ? filterInfo.filterOptions : {}} // shut up typescript
                                 currentFilter={currentFilter}
                                 filterDescriptions={filterInfo.filterDescriptions}
@@ -180,23 +213,6 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                     )}
                 </div>}
             </div>
-      
-            {/* Right panel */}
-            {/*<div className={styles["right-panel"]}>
-
-                <div className={styles["right-panel-tabs"]}>
-                    <button className={`${styles["rp-tab"]} ${activeTab === "filter" ? styles.active : ""}}`} 
-                    onClick={() => setActiveTab("filter")}>Filter</button>
-                    <button className={`${styles["rp-tab"]} ${activeTab === "viz" ? styles.active : ""}}`} onClick={() => setActiveTab("viz")}>Data View</button>
-                </div>
-
-                <div style={{padding: "5% 5%"}}>
-
-                    {activeTab === "viz" && (<p>My bad chat this will work</p>
-
-                    )}
-                </div>
-            </div>*/}
         </div>
     );
 }

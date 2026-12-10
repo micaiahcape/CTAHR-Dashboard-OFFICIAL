@@ -1,7 +1,7 @@
 "use client";
 
 import { interpolate, getContrastColor } from "../shared/helpers";
-import { FilterStatus } from "../dashboard/DashboardFINAL";
+import { FilterPosition } from "../dashboard/DashboardFINAL";
 import DashboardTemplate from "../dashboard/DashboardTemplate";
 
 export interface MarineRow{
@@ -121,6 +121,7 @@ function establishMarineFilters(data: MarineRow[]) {
     return { filterOptions, defaultFilter, filterDescriptions };
 }
 
+// for the map
 function filterMarineRows (rows: MarineRow[], filterSettings: MarineFilterSettings) {
     const filteredRows = rows.filter((row) => {
         return (filterSettings.year == -1 || row.year == filterSettings.year)
@@ -135,10 +136,37 @@ function filterMarineRows (rows: MarineRow[], filterSettings: MarineFilterSettin
             variable: currVar.column, 
             variable_display: filterSettings.variable,
             unit: currVar.unit,
+            year: filterSettings.year
         }
     })
 
     return valueByMoku
+}
+
+// for downloading the data
+function createDownloadableCSVFormat (rows: MarineRow[], filterSettings: MarineFilterSettings) {
+    const filteredRows = rows.filter((row) => {
+        return (filterSettings.year == -1 || row.year == filterSettings.year)
+    })
+
+    const agg_downloadable: Array<Record<string, any>>= []
+    filteredRows.forEach(r => {
+        const currVar = displayToColumn[filterSettings.variable as keyof typeof displayToColumn]
+        const row = {
+            moku: r.moku_key.split("_")[0],
+            island:  r.moku_key.split("_")[1],
+            value: currVar ? r.measurements[currVar.column] : -1,
+            unit: currVar.safeUnit,
+            variable: filterSettings.variable,
+            year: filterSettings.year,
+        }
+        agg_downloadable.push(row)
+    })
+
+    // no raw data to download
+    const raw_downloadable: never[] = []
+
+    return {raw_downloadable, agg_downloadable}
 }
 
 function computeColorThresholds (
@@ -221,7 +249,7 @@ function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
     return aggregatedExtentsGeoJSON
 }
 
-function marineLfTooltip (feat: any, appliedFilters: MarineFilterSettings, colorThresholds: colorThresholds) {
+function marineLfTooltip (feat: any, appliedFilters: MarineFilterSettings | Record<string, any>, colorThresholds: colorThresholds) {
 
     const getColor = (value: number) => {
         let index = 0;
@@ -247,25 +275,26 @@ function marineLfTooltip (feat: any, appliedFilters: MarineFilterSettings, color
     )
 }
 
-function getMarineTitles (appliedFilters: Record<string, any>) {
+function getMarineTitles (appliedFilters: MarineFilterSettings | Record<string, any>) {
     const mapTitle = <p>Marine ecosystem data, <span className="summary-highlight">{appliedFilters.variable} ({displayToColumn[appliedFilters.variable].unit})</span>: {appliedFilters.year}</p>
     const legendTitle = <p>{displayToColumn[appliedFilters.variable].shortDisplay} ({displayToColumn[appliedFilters.variable].unit})</p>
 
     return { mapTitle, legendTitle }
 }
 
-export default function MarineDashboard2 ({filterStatus, showMap} : {filterStatus: FilterStatus, showMap: boolean}) {
+export default function MarineDashboard2 ({filterStatus, showMap} : {filterStatus: FilterPosition, showMap: boolean}) {
     const marineFunctions = {
         parseGeoJSONFn: parseMarineGeoJSON,
         establishFilterFn: establishMarineFilters,
         filterFn: filterMarineRows,
+        downloadFn: createDownloadableCSVFormat,
         colorCalculationFn: computeColorThresholds,
         newGeoJSONFn: aggregateGeoJSON,
     }
 
     return (<DashboardTemplate
         geoJSONPath="/mokuextentsdata/USED_IN_PROJECT/2026_10_23_marine_conditions_byMoku.geojson"
-        filterStatus={filterStatus}
+        filterPosition={filterStatus}
         showMap={showMap}
         uniqFunctions={marineFunctions} 
         getToolTip={marineLfTooltip}

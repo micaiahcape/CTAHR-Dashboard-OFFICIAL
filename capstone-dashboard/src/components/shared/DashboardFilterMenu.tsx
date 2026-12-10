@@ -1,11 +1,13 @@
 "use client";
-
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faX } from '@fortawesome/free-solid-svg-icons'
 import React, { useMemo } from "react";
 import ReactSlider from "react-slider";
 import styles from "@/css/filterMenu.module.css";
 import { FilterDescription } from "../dashboard/DashboardTemplate";
 
 interface FilterProps {
+    setShown: (status: boolean) => void,
     filterOptions: Record<string, any[]>,
     currentFilter: Record<string, any>,
     filterDescriptions: FilterDescription
@@ -20,6 +22,7 @@ interface IndividualFilterDescription {
 }
 
 export default function DashboardFilterMenu({
+    setShown,
     filterOptions,
     currentFilter,
     filterDescriptions,
@@ -55,7 +58,7 @@ export default function DashboardFilterMenu({
     function Btns (filterInfo: IndividualFilterDescription) {
         const variableToChange = filterInfo.correspondingVariable
         return(
-            <div className={styles["rp-section"]}>
+            <div className={styles["rp-section"]} key={filterInfo.displayText}>
                 <div className={styles["filter-label"]}>{filterInfo.displayText}</div>
                 <div className={styles["button-group"]}>
                 {filterInfo.options.map((e) => (
@@ -72,7 +75,7 @@ export default function DashboardFilterMenu({
     function DropDowns (filterInfo: IndividualFilterDescription) {
         const variableToChange = filterInfo.correspondingVariable
         return(
-            <div className={styles["rp-section"]}>
+            <div className={styles["rp-section"]} key={filterInfo.displayText}>
                 <div className={styles["filter-label"]}>{filterInfo.displayText}</div>
                 <select className={styles["filter-select"]} value={currentFilter[variableToChange]}onChange={(e) => {changeFilter(variableToChange, e.target.value)}}> 
                 {filterInfo.options.map((c) => (
@@ -122,7 +125,7 @@ export default function DashboardFilterMenu({
         }
 
         return (
-            <div className={styles["rp-section"]}>
+            <div className={styles["rp-section"]} key={filterInfo.displayText}>
                 <div className={styles["filter-label"]}>Year Range</div>
                 <div style={{width: "100%", position: "relative", marginBottom: "2%"}}>
                     <div className={styles["sliderValueHolder"]} style={{ marginLeft: calculatedMarginLeft }}>{currentYearDisplay}</div>
@@ -145,6 +148,12 @@ export default function DashboardFilterMenu({
 
     return(
         <div className={styles["filter-body"]}> {/* this is the relatively placed element */}
+            <div className={styles["close-filter-btn"]} onClick={() => setShown(false)}>
+                <div className={styles["close-icon-holder"]}>
+                    <FontAwesomeIcon icon={faX} className={styles["x-icon"]}/>
+                </div>
+            </div>
+
             <p style={{fontSize: "125%", fontWeight: "bold"}}>Applied Filters</p>
             {Object.keys(variableSummary).map(k => {
                 const varType = variableSummary[k].variableType
@@ -155,7 +164,7 @@ export default function DashboardFilterMenu({
                 } else if (varType == "singleRangeVars" || varType == "doubleRangeVars") {
                     return YearSlider(variableSummary[k], k)
                 }
-
             })}
-        </div>)
+        </div>
+    )
 }

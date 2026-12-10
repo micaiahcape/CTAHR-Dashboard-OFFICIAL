@@ -1,7 +1,6 @@
 import { interpolate, formatCurrency, getContrastColor } from "../shared/helpers";
 import DashboardTemplate from "../dashboard/DashboardTemplate";
-import { FilterStatus } from "../dashboard/DashboardFINAL";
-import { useState } from "react";
+import { FilterPosition } from "../dashboard/DashboardFINAL";
 
 export interface DataRow {
   	year: number;
@@ -64,7 +63,6 @@ function parseFisheriesGeoJSON(geojson: any): DataRow[] {
     return rows;
 }
 
-
 function establishFisheryFilters (data: DataRow[]) {
     const species_list = [...new Set(data.map((r) => r.species_group))].sort()
     const ecosystem_list = [...new Set(data.map((r) => r.ecosystem_type))].sort()
@@ -115,8 +113,10 @@ function establishFisheryFilters (data: DataRow[]) {
     return { filterOptions, defaultFilter, filterDescriptions };
 }
 
-// returns an object in the format of {location1: value1, location2: value2, ... }
-function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettings) {
+// helper function
+function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettings | Record<string, any>) {
+    console.log(filterSettings)
+    console.log(rows)
     const filteredRows =  rows.filter((row) => {
         return (
             (filterSettings.startYear === null || row.year >= filterSettings.startYear) &&
@@ -127,25 +127,66 @@ function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettin
             (filterSettings.ecosystem === "All Ecosystems" || row.ecosystem_type === filterSettings.ecosystem)
         )
     })
+    return filteredRows
+}
 
+// returns an object in the format of {location1: value1, location2: value2, ... }
+function aggregateFisheryTotals (rows: DataRow[], filterSettings: FisheryFilterSettings | Record<string, any>) {
+    const filteredRows: DataRow[] = filterFisheryRows(rows, filterSettings)
     // aggregate
-    const filteredTotalsById: Record<string, number> = {};
+    const filteredTotalsById: Record<string, Record<string, any>> = {};
 	filteredRows.forEach((row) => {
-		filteredTotalsById[row.area_name] = (filteredTotalsById[row.area_name] || 0) + row.exchange_value;
+        if (!filteredTotalsById[row.area_name]) {
+            filteredTotalsById[row.area_name] = {
+                county: row.county,
+                exchange_value: row.exchange_value
+            }
+        } else {
+            filteredTotalsById[row.area_name].exchange_value += row.exchange_value
+        }
 	});
-
+    
+    console.log(filteredTotalsById)
     return filteredTotalsById;
+}
+
+// for downloading the data
+function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFilterSettings | Record<string, any>) {
+
+    const raw_downloadable: DataRow[] = filterFisheryRows(rows, filterSettings)
+
+    raw_downloadable.forEach(e => {
+        e.exchange_value = Number(e.exchange_value.toFixed(2))
+    })
+
+    const aggregatedTotals = aggregateFisheryTotals(rows, filterSettings)
+
+    const agg_downloadable: Array<Record<string, any>>= []
+    Object.keys(aggregatedTotals).forEach(key => {
+        const row = {
+            catchment_area: key.includes("Catchment Area") ? key.split(" ")[2] : key,
+            county: aggregatedTotals[key].county,
+            exchange_value: aggregatedTotals[key].exchange_value.toFixed(2),
+            unit: "USD",
+            year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
+            species: filterSettings.species,
+            ecosystem: filterSettings.ecosystem
+        }
+        agg_downloadable.push(row)
+    })
+
+    return {raw_downloadable, agg_downloadable}
 }
 
 // returns an object in the format of {colors: [list of colors], thresholds: [list of values], ... }
 function computeColorThresholds (
-    aggTotals: Record<string, number>, 
+    aggTotals: Record<string, any>, 
     defaultColors: [string, string] = ["#f7fbff", "#ff5100"], 
     numWholeSegments: number = 2) {
     
     let sorted: number[]
     
-    sorted = Object.values(aggTotals).sort((a, b) => a - b);
+    sorted = Object.values(aggTotals).map((ev: Record<string, any>) => ev.exchange_value).sort((a, b) => a - b);
     const percent1 = Math.round(sorted[Math.floor(sorted.length * 0.1)])
     const percent9 = Math.round(sorted[Math.floor(sorted.length * 0.9)])
 
@@ -190,6 +231,7 @@ function computeColorThresholds (
 
 // standardize everything to value
 function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
+    // console.log(agg)
     return ({
         ...originalGeoJSON,
         features: originalGeoJSON?.features.map((feature: any) => {
@@ -198,7 +240,8 @@ function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
                 ...feature,
                 properties: {
                     name: key,
-                    value: agg[key] || 0,
+                    county: agg[key] ? agg[key].county : "",
+                    value: agg[key] ? agg[key].exchange_value : 0,
                 },
             };
         }).filter((feature: any) =>
@@ -209,7 +252,7 @@ function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
 
 /* ======== Functions that will return a customized display for DashboardTemplate.tsx ======== */
 
-function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings, colorThresholds: colorThresholds) {
+function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings | Record<string, any>, colorThresholds: colorThresholds) {
 
     const getColor = (value: number) => {
         let index = 0;
@@ -225,7 +268,7 @@ function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings, c
 
     return (
         <div>
-            <p style={{ fontSize: "15px", fontWeight: "bold", paddingBottom: "3%" }}>{feat.properties.name}</p>
+            <p style={{ fontSize: "15px", fontWeight: "bold", paddingBottom: "3%" }}>{feat.properties.name} ({feat.properties.county} County)</p>
             <p>Exchange Value: <b style={{backgroundColor: `${bgcolor}`, color: `${getContrastColor(bgcolor)}`, padding: "1px 2px", fontSize: "15px"}}>{formattedValue}</b></p>
             <p>Year: {appliedFilters.startYear ?? "start"} - {appliedFilters.endYear ?? "end"}</p>
             <p>Species: {appliedFilters.species || "All"}</p>
@@ -234,7 +277,7 @@ function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings, c
     )
 }
 
-function fisheryTitle (appliedFilters: FisheryFilterSettings) {
+function fisheryTitle (appliedFilters: FisheryFilterSettings | Record<string, any>) {
     const mapTitle = <p>Total Fisheries Exchange Value (USD) - <span className="summary-highlight">{(!appliedFilters.species || appliedFilters.species === "All Species") ? "ALL" : appliedFilters.species.toLocaleLowerCase()}</span> species and <span className="summary-highlight">{(!appliedFilters.ecosystem || appliedFilters.ecosystem === "All Ecosystems") ? "ALL" : appliedFilters.ecosystem.toLocaleLowerCase()}</span> ecosystems: {appliedFilters.startYear}-{appliedFilters.endYear}</p>
 
     const legendTitle = <p>Total exchange value (USD)</p>
@@ -243,23 +286,24 @@ function fisheryTitle (appliedFilters: FisheryFilterSettings) {
 }
 
 export default function FisheriesDashboard2 ({filterStatus, dataType, showMap} : {
-    filterStatus: FilterStatus,
+    filterStatus: FilterPosition,
     dataType: string,
     showMap: boolean,
 }) {
     const fisheryFunctions = {
         parseGeoJSONFn: parseFisheriesGeoJSON,
         establishFilterFn: establishFisheryFilters,
-        filterFn: filterFisheryRows,
+        filterFn: aggregateFisheryTotals,
+        downloadFn: createDownloadableCSVFormat,
         colorCalculationFn: computeColorThresholds,
         newGeoJSONFn: aggregateGeoJSON,
     }
 
     const toFetch = dataType === "noncomm" ? "/fisheriesdata/USED_IN_PROJECT/10_14_2026_noncomm_EV_byIsland.geojson" : "/fisheriesdata/USED_IN_PROJECT/10_14_2026_comm_EV_byCatchmentArea.geojson"
-
+    console.log(`Hello from fisheries dashboard! the filter status is: ${JSON.stringify(filterStatus)}`)
     return (<DashboardTemplate 
         geoJSONPath={toFetch} 
-        filterStatus={filterStatus}
+        filterPosition={filterStatus}
         showMap={showMap}
         uniqFunctions={fisheryFunctions} 
         getToolTip={fisheriesLfTooltip}

@@ -1,6 +1,6 @@
 import { interpolate, formatCurrency, getContrastColor } from "../shared/helpers";
 import DashboardTemplate from "../dashboard/DashboardTemplate";
-import { FilterStatus } from "../dashboard/DashboardFINAL";
+import { FilterPosition } from "../dashboard/DashboardFINAL";
 import { useState } from "react";
 
 interface DataRow {
@@ -101,6 +101,12 @@ function filterExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettin
         )
     })
 
+    return filteredRows
+}
+
+function aggregateExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettings) {
+    const filteredRows = filterExtentsRows(rows, filterSettings)
+
     // aggregate
     const terrestrialChangesByMoku: any = {};
     if (filterSettings.startYear === filterSettings.endYear && filterSettings.startYear < 0) {
@@ -124,6 +130,31 @@ function filterExtentsRows (rows: DataRow[], filterSettings: ExtentsFilterSettin
     })
 
     return terrestrialChangesByMoku;
+}
+
+// for downloading the data
+function createDownloadableCSVFormat (rows: DataRow[], filterSettings: ExtentsFilterSettings) {
+    const raw_downloadable = filterExtentsRows(rows, filterSettings)
+    
+    const aggregatedTotals = aggregateExtentsRows(raw_downloadable, filterSettings)
+
+    const agg_downloadable: Array<Record<string, any>>= []
+    Object.keys(aggregatedTotals).forEach(key => {
+        const row: Record<string, any> = {
+            moku: key.split("_")[0],
+            island: key.split("_")[1],
+            ecosystem: filterSettings.ecosystem,
+            year_range: `${filterSettings.startYear}-${filterSettings.endYear}`,
+            abs_change_km2: aggregatedTotals[key].absolute_change.toFixed(2),
+            rel_change_percent: aggregatedTotals[key].relative_change.toFixed(2),
+        }
+        row[`${filterSettings.startYear}_km2`] = aggregatedTotals[key].firstYearValue
+        row[`${filterSettings.endYear}_km2`] = aggregatedTotals[key].lastYearValue
+        agg_downloadable.push(row)
+    })
+
+   
+    return { raw_downloadable, agg_downloadable }
 }
 
 // returns an object in the format of {colors: [list of colors], thresholds: [list of values], ... }
@@ -197,7 +228,7 @@ function aggregateGeoJSON(originalGeoJSON: any, agg: Record<string, any>) {
 
 /* ======== Functions that will return a customized display for DashboardTemplate.tsx ======== */
 
-function extentsLfTooltip (feat: any, appliedFilters: ExtentsFilterSettings, colorThresholds: colorThresholds) {
+function extentsLfTooltip (feat: any, appliedFilters: ExtentsFilterSettings | Record<string, any>, colorThresholds: colorThresholds) {
 
     const getColor = (value: number) => {
         let index = 0;
@@ -234,18 +265,19 @@ function extentsLfTooltip (feat: any, appliedFilters: ExtentsFilterSettings, col
     )
 }
 
-function extentsTitle (appliedFilters: ExtentsFilterSettings) {
+function extentsTitle (appliedFilters: ExtentsFilterSettings | Record<string, any>) {
     const mapTitle = <p>Extents data, <span className="summary-highlight">{appliedFilters.ecosystem}</span>: from {appliedFilters.startYear}-{appliedFilters.endYear}</p>
     const legendTitle = <p>Relative change in area (%)</p>
     
     return { mapTitle, legendTitle }
 }
 
-export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStatus: FilterStatus, showMap: boolean}) {
+export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStatus: FilterPosition, showMap: boolean}) {
     const extentsFunctions = {
         parseGeoJSONFn: parseExtentsGeoJSON,
         establishFilterFn: establishExtentsFilters,
-        filterFn: filterExtentsRows,
+        filterFn: aggregateExtentsRows,
+        downloadFn: createDownloadableCSVFormat,
         colorCalculationFn: computeColorThresholds,
         newGeoJSONFn: aggregateGeoJSON,
     }
@@ -254,7 +286,7 @@ export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStat
         geoJSONPath="/mokuextentsdata/USED_IN_PROJECT/2026_10_07_terrestrial_extents_byMoku.geojson"
         uniqFunctions={extentsFunctions} 
         showMap={showMap}
-        filterStatus={filterStatus}
+        filterPosition={filterStatus}
         getToolTip={extentsLfTooltip}
         getTitle={extentsTitle}
     />)
