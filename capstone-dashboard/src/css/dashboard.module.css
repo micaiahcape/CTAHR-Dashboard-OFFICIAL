@@ -48,6 +48,37 @@
   /* font-weight: bold; */
 }
 
+.left-nav-filter-btn {
+  background-color: black;
+  color: white;
+  z-index: 9999;
+  padding-top: auto;
+  padding-bottom: auto;
+  width: 4%;
+  aspect-ratio: 1 / 1;
+  border-radius: 100%;
+  position: absolute;
+  display: flex;
+  transform: translate(-50%, -50%);
+  background-color:#d94801;
+  border-left: 2px solid black;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.left-nav-filter-icon {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+.left-nav-filter-btn:hover {
+  width: 4.5%;
+  color: #d94801;
+  background-color: white;
+  border-left: 2px solid #d94801;
+}
+
+
 /* ================= Data Panel content (in Viz tab) ================= */
 
 .right-panel {

@@ -7,8 +7,7 @@ import { IBM_Plex_Sans } from 'next/font/google'
 
 const fnt = IBM_Plex_Sans({weight: "400"})
 
-export interface FilterStatus {
-    filterShown: boolean,
+export interface FilterPosition {
     xPos: number,
     yPos: number,
 }
@@ -21,14 +20,13 @@ export default function DashboardFINAL() {
     const [dataset, setDataset] = useState("noncomm")
 
     // determine if the filter is shown
-    const [filterInfo, setFilterInfo] = useState<FilterStatus>({
-        filterShown: false,
+    const [filterInfo, setFilterInfo] = useState<FilterPosition>({
         xPos: -1,
         yPos: -1,
     })
 
-    const updateFilterStatus = (filterShown: boolean, xPos: number, yPos: number) => {
-        setFilterInfo({ filterShown, xPos, yPos })
+    const updateFilterPosition = (xPos: number, yPos: number) => {
+        setFilterInfo({ xPos, yPos })
     }
 
     return (
@@ -40,7 +38,7 @@ export default function DashboardFINAL() {
                     setLayer={setLayer}
                     datatype={dataset}
                     setDatatype={setDataset}
-                    onFilterShownChange={updateFilterStatus}
+                    onFilterPosChange={updateFilterPosition}
                 />
 
                 <div style={{flexGrow: 1}}>

@@ -1,6 +1,6 @@
 import { interpolate, formatCurrency, getContrastColor } from "../shared/helpers";
 import DashboardTemplate from "../dashboard/DashboardTemplate";
-import { FilterStatus } from "../dashboard/DashboardFINAL";
+import { FilterPosition } from "../dashboard/DashboardFINAL";
 import { useState } from "react";
 
 interface DataRow {
@@ -228,7 +228,7 @@ function aggregateGeoJSON(originalGeoJSON: any, agg: Record<string, any>) {
 
 /* ======== Functions that will return a customized display for DashboardTemplate.tsx ======== */
 
-function extentsLfTooltip (feat: any, appliedFilters: ExtentsFilterSettings, colorThresholds: colorThresholds) {
+function extentsLfTooltip (feat: any, appliedFilters: ExtentsFilterSettings | Record<string, any>, colorThresholds: colorThresholds) {
 
     const getColor = (value: number) => {
         let index = 0;
@@ -265,14 +265,14 @@ function extentsLfTooltip (feat: any, appliedFilters: ExtentsFilterSettings, col
     )
 }
 
-function extentsTitle (appliedFilters: ExtentsFilterSettings) {
+function extentsTitle (appliedFilters: ExtentsFilterSettings | Record<string, any>) {
     const mapTitle = <p>Extents data, <span className="summary-highlight">{appliedFilters.ecosystem}</span>: from {appliedFilters.startYear}-{appliedFilters.endYear}</p>
     const legendTitle = <p>Relative change in area (%)</p>
     
     return { mapTitle, legendTitle }
 }
 
-export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStatus: FilterStatus, showMap: boolean}) {
+export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStatus: FilterPosition, showMap: boolean}) {
     const extentsFunctions = {
         parseGeoJSONFn: parseExtentsGeoJSON,
         establishFilterFn: establishExtentsFilters,
@@ -286,7 +286,7 @@ export default function ExtentsDashboard2 ({filterStatus, showMap} : {filterStat
         geoJSONPath="/mokuextentsdata/USED_IN_PROJECT/2026_10_07_terrestrial_extents_byMoku.geojson"
         uniqFunctions={extentsFunctions} 
         showMap={showMap}
-        filterStatus={filterStatus}
+        filterPosition={filterStatus}
         getToolTip={extentsLfTooltip}
         getTitle={extentsTitle}
     />)

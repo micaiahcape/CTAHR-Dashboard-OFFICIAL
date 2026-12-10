@@ -8,7 +8,10 @@ import DashboardFilterMenu from "../shared/DashboardFilterMenu";
 import DataDownload from "../shared/DataDownload";
 import Legend from "../shared/Legend";
 import styles from "@/css/dashboard.module.css";
-import { FilterStatus } from "./DashboardFINAL";
+import { FilterPosition } from "./DashboardFINAL";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faX, faSliders } from '@fortawesome/free-solid-svg-icons'
+// @ts-ignore
 import "leaflet/dist/leaflet.css";
 
 export interface ColorThresholds {
@@ -28,9 +31,9 @@ export interface FilterDescription {
 
 const position: LatLngExpression = [20.5, -157.5];
 
-interface DashboardProps<TRow, TFilter> {
+interface DashboardProps<TRow, TFilter extends Record<string, any>> {
     geoJSONPath: string,
-    filterStatus: FilterStatus
+    filterPosition: FilterPosition
     showMap: boolean,
     uniqFunctions: {
         parseGeoJSONFn: (rawGeoJSON: any[]) => TRow[];
@@ -58,7 +61,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
     geoJSONPath,
     uniqFunctions,
     showMap,
-    filterStatus,
+    filterPosition,
     getToolTip,
     getTitle,
 } : DashboardProps<TRow, TFilter>) {
@@ -68,6 +71,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
 
     // filters
     const [currentFilter, setCurrentFilter] = useState<TFilter | {}>({})
+    const [filterShown, setFilterShown] = useState<Boolean>(false)
 
     // for the legend
     const [colorRange, setColorRange] = useState<[string, string] | undefined>()
@@ -168,8 +172,16 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
     return (
         <div className={styles["dashboard-main"]}>
             <div className={styles["central-panel"]}>
+
+                {/* toggle filter button */}
+                {!filterShown && <div style={{left: 0, top: filterPosition.yPos + "px"}} className={styles["left-nav-filter-btn"]} onClick={() => setFilterShown(!filterShown)}>
+                    
+                    <FontAwesomeIcon icon={faSliders} className={styles["left-nav-filter-icon"]}/> 
+                </div>}
                 
-                <div className={styles["summary-display"]}>{getTitle(currentFilter as TFilter).mapTitle}</div>
+                {/*<div className={styles["summary-display"]}>{getTitle(currentFilter as TFilter).mapTitle}</div>*/}
+
+                <div className={styles["summary-display"]}>{JSON.stringify(filterPosition)}</div>
 
                 {(geoData && showMap) && 
                 <div style={{ width: "100%", height: "100%" }}>
@@ -190,9 +202,10 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
 
                     <DataDownload rawRows={processed.raw_downloadable} aggRows={processed.agg_downloadable}/>
 
-                    {filterStatus.filterShown && (
-                        <div style={{left: `${filterStatus.xPos*0.2}px`, top: `${filterStatus.yPos}px`}} className={styles["floating-filter"]}>
-                            <DashboardFilterMenu 
+                    {filterShown && (
+                        <div style={{left: `${filterPosition.xPos}px`, top: `${filterPosition.yPos}px`}} className={styles["floating-filter"]}>
+                            <DashboardFilterMenu
+                                setShown={setFilterShown}
                                 filterOptions={filterInfo ? filterInfo.filterOptions : {}} // shut up typescript
                                 currentFilter={currentFilter}
                                 filterDescriptions={filterInfo.filterDescriptions}

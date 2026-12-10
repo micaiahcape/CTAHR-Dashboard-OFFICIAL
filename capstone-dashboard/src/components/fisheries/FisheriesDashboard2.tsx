@@ -1,6 +1,6 @@
 import { interpolate, formatCurrency, getContrastColor } from "../shared/helpers";
 import DashboardTemplate from "../dashboard/DashboardTemplate";
-import { FilterStatus } from "../dashboard/DashboardFINAL";
+import { FilterPosition } from "../dashboard/DashboardFINAL";
 
 export interface DataRow {
   	year: number;
@@ -63,7 +63,6 @@ function parseFisheriesGeoJSON(geojson: any): DataRow[] {
     return rows;
 }
 
-
 function establishFisheryFilters (data: DataRow[]) {
     const species_list = [...new Set(data.map((r) => r.species_group))].sort()
     const ecosystem_list = [...new Set(data.map((r) => r.ecosystem_type))].sort()
@@ -115,7 +114,7 @@ function establishFisheryFilters (data: DataRow[]) {
 }
 
 // helper function
-function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettings) {
+function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettings | Record<string, any>) {
     console.log(filterSettings)
     console.log(rows)
     const filteredRows =  rows.filter((row) => {
@@ -132,7 +131,7 @@ function filterFisheryRows (rows: DataRow[], filterSettings: FisheryFilterSettin
 }
 
 // returns an object in the format of {location1: value1, location2: value2, ... }
-function aggregateFisheryTotals (rows: DataRow[], filterSettings: FisheryFilterSettings) {
+function aggregateFisheryTotals (rows: DataRow[], filterSettings: FisheryFilterSettings | Record<string, any>) {
     const filteredRows: DataRow[] = filterFisheryRows(rows, filterSettings)
     // aggregate
     const filteredTotalsById: Record<string, Record<string, any>> = {};
@@ -152,7 +151,7 @@ function aggregateFisheryTotals (rows: DataRow[], filterSettings: FisheryFilterS
 }
 
 // for downloading the data
-function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFilterSettings) {
+function createDownloadableCSVFormat (rows: DataRow[], filterSettings: FisheryFilterSettings | Record<string, any>) {
 
     const raw_downloadable: DataRow[] = filterFisheryRows(rows, filterSettings)
 
@@ -253,7 +252,7 @@ function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
 
 /* ======== Functions that will return a customized display for DashboardTemplate.tsx ======== */
 
-function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings, colorThresholds: colorThresholds) {
+function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings | Record<string, any>, colorThresholds: colorThresholds) {
 
     const getColor = (value: number) => {
         let index = 0;
@@ -262,8 +261,6 @@ function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings, c
         }
         return colorThresholds.colors[index];
     }
-
-    
 
     const value = Number(feat?.properties?.value ?? 0)
     let formattedValue: string = formatCurrency(value)
@@ -280,7 +277,7 @@ function fisheriesLfTooltip (feat: any, appliedFilters: FisheryFilterSettings, c
     )
 }
 
-function fisheryTitle (appliedFilters: FisheryFilterSettings) {
+function fisheryTitle (appliedFilters: FisheryFilterSettings | Record<string, any>) {
     const mapTitle = <p>Total Fisheries Exchange Value (USD) - <span className="summary-highlight">{(!appliedFilters.species || appliedFilters.species === "All Species") ? "ALL" : appliedFilters.species.toLocaleLowerCase()}</span> species and <span className="summary-highlight">{(!appliedFilters.ecosystem || appliedFilters.ecosystem === "All Ecosystems") ? "ALL" : appliedFilters.ecosystem.toLocaleLowerCase()}</span> ecosystems: {appliedFilters.startYear}-{appliedFilters.endYear}</p>
 
     const legendTitle = <p>Total exchange value (USD)</p>
@@ -289,7 +286,7 @@ function fisheryTitle (appliedFilters: FisheryFilterSettings) {
 }
 
 export default function FisheriesDashboard2 ({filterStatus, dataType, showMap} : {
-    filterStatus: FilterStatus,
+    filterStatus: FilterPosition,
     dataType: string,
     showMap: boolean,
 }) {
@@ -303,10 +300,10 @@ export default function FisheriesDashboard2 ({filterStatus, dataType, showMap} :
     }
 
     const toFetch = dataType === "noncomm" ? "/fisheriesdata/USED_IN_PROJECT/10_14_2026_noncomm_EV_byIsland.geojson" : "/fisheriesdata/USED_IN_PROJECT/10_14_2026_comm_EV_byCatchmentArea.geojson"
-
+    console.log(`Hello from fisheries dashboard! the filter status is: ${JSON.stringify(filterStatus)}`)
     return (<DashboardTemplate 
         geoJSONPath={toFetch} 
-        filterStatus={filterStatus}
+        filterPosition={filterStatus}
         showMap={showMap}
         uniqFunctions={fisheryFunctions} 
         getToolTip={fisheriesLfTooltip}

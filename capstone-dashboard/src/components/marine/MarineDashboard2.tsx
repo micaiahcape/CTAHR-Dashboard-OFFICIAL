@@ -1,7 +1,7 @@
 "use client";
 
 import { interpolate, getContrastColor } from "../shared/helpers";
-import { FilterStatus } from "../dashboard/DashboardFINAL";
+import { FilterPosition } from "../dashboard/DashboardFINAL";
 import DashboardTemplate from "../dashboard/DashboardTemplate";
 
 export interface MarineRow{
@@ -249,7 +249,7 @@ function aggregateGeoJSON (originalGeoJSON: any, agg: Record<string, any>) {
     return aggregatedExtentsGeoJSON
 }
 
-function marineLfTooltip (feat: any, appliedFilters: MarineFilterSettings, colorThresholds: colorThresholds) {
+function marineLfTooltip (feat: any, appliedFilters: MarineFilterSettings | Record<string, any>, colorThresholds: colorThresholds) {
 
     const getColor = (value: number) => {
         let index = 0;
@@ -275,14 +275,14 @@ function marineLfTooltip (feat: any, appliedFilters: MarineFilterSettings, color
     )
 }
 
-function getMarineTitles (appliedFilters: Record<string, any>) {
+function getMarineTitles (appliedFilters: MarineFilterSettings | Record<string, any>) {
     const mapTitle = <p>Marine ecosystem data, <span className="summary-highlight">{appliedFilters.variable} ({displayToColumn[appliedFilters.variable].unit})</span>: {appliedFilters.year}</p>
     const legendTitle = <p>{displayToColumn[appliedFilters.variable].shortDisplay} ({displayToColumn[appliedFilters.variable].unit})</p>
 
     return { mapTitle, legendTitle }
 }
 
-export default function MarineDashboard2 ({filterStatus, showMap} : {filterStatus: FilterStatus, showMap: boolean}) {
+export default function MarineDashboard2 ({filterStatus, showMap} : {filterStatus: FilterPosition, showMap: boolean}) {
     const marineFunctions = {
         parseGeoJSONFn: parseMarineGeoJSON,
         establishFilterFn: establishMarineFilters,
@@ -294,7 +294,7 @@ export default function MarineDashboard2 ({filterStatus, showMap} : {filterStatu
 
     return (<DashboardTemplate
         geoJSONPath="/mokuextentsdata/USED_IN_PROJECT/2026_10_23_marine_conditions_byMoku.geojson"
-        filterStatus={filterStatus}
+        filterPosition={filterStatus}
         showMap={showMap}
         uniqFunctions={marineFunctions} 
         getToolTip={marineLfTooltip}

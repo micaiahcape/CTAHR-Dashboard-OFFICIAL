@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDownload, faCaretUp } from '@fortawesome/free-solid-svg-icons'
+import { faDownload, faCaretUp, faCaretDown, faX } from '@fortawesome/free-solid-svg-icons'
 import styles from "@/css/download.module.css"
 import React, { useState, useMemo, useEffect } from 'react'
 
@@ -70,6 +70,9 @@ export default function DataDownload ({rawRows, aggRows} : {rawRows: any[], aggR
         <div className={styles["download-body"]}>
             {menuOpen && (
                 <div className={styles["download-menu"]}>
+                    <div className={styles["x-icon-holder"]} onClick={() => setMenuOpen(false)}>
+                        <FontAwesomeIcon icon={faX} className={styles["x-icon"]}/>
+                    </div>
                     {rawRows.length > 0 && (
                         <div className={styles["format-option"]}>
                             <p className={styles["option-text"]}>Data format</p>
@@ -118,10 +121,10 @@ export default function DataDownload ({rawRows, aggRows} : {rawRows: any[], aggR
                 </div>
             )}
 
-            <div className={`${styles["download-menu-toggle-btn"]} ${menuOpen ? styles.active : ""}`}>
-                <p className={styles["download-menu-toggle-text"]} onClick={() => setMenuOpen(!menuOpen)}>Download options</p>
+            <div className={`${styles["download-menu-toggle-btn"]} ${menuOpen ? styles.active : ""}`}  onClick={() => setMenuOpen(!menuOpen)}>
+                <p className={styles["download-menu-toggle-text"]}>{menuOpen ? "Close" : "Download options"}</p>
                 <div className={styles["up-icon-holder"]}>
-                    <FontAwesomeIcon icon={faCaretUp} className={styles["up-icon"]}/>
+                    {menuOpen ? <FontAwesomeIcon icon={faCaretDown} className={styles["up-icon"]}/> : <FontAwesomeIcon icon={faCaretUp} className={styles["up-icon"]}/>}
                 </div>
             </div>
         </div>
