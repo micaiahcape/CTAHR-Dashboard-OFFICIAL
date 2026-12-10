@@ -58,13 +58,22 @@
 
 .close-filter-btn {
   position: absolute;
-  width: 10%;
+  width: 14%;
   aspect-ratio: 1/1;
   display: flex;
-  background-color:#d94801;
-  transform: translate(-50%, -50%);
-  top: 5%;
-  right: 5%;
+  background-color: #1c1c1c;
+  border: 3px solid #d94801;
+  top: -4%;
+  right: -4%;
+  border-radius: 999px;
+  box-sizing: border-box;
+  transition: 0.5s;
+}
+
+.close-filter-btn:hover {
+  background-color: #d94801;
+  cursor: pointer;
+  transition: 0.5s;
 }
 
 .close-icon-holder {

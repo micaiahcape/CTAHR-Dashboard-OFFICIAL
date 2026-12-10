@@ -64,6 +64,7 @@
   border-left: 2px solid black;
   justify-content: center;
   box-sizing: border-box;
+  transition: 0.5s;
 }
 
 .left-nav-filter-icon {
@@ -76,6 +77,8 @@
   color: #d94801;
   background-color: white;
   border-left: 2px solid #d94801;
+  cursor: pointer;
+  transition: 0.5s;
 }
 
 

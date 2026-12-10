@@ -179,9 +179,7 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                     <FontAwesomeIcon icon={faSliders} className={styles["left-nav-filter-icon"]}/> 
                 </div>}
                 
-                {/*<div className={styles["summary-display"]}>{getTitle(currentFilter as TFilter).mapTitle}</div>*/}
-
-                <div className={styles["summary-display"]}>{JSON.stringify(filterPosition)}</div>
+                <div className={styles["summary-display"]}>{getTitle(currentFilter as TFilter).mapTitle}</div>
 
                 {(geoData && showMap) && 
                 <div style={{ width: "100%", height: "100%" }}>
