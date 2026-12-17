@@ -84,15 +84,8 @@
 
 /* ================= Data Panel content (in Viz tab) ================= */
 
-.right-panel {
-  width: 360px;
-  flex-shrink: 0;
-  background: #0e0e0e;
-  border-left: 1px solid #1c1c1c;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow-y: scroll;
+.data-panel {
+  width: 50%;
 }
 
 /* Tab row */

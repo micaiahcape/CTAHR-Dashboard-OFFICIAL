@@ -1,0 +1,69 @@
+.full-data-view-container {
+  padding: 1% 5%
+}
+
+.location-name-header {
+  text-align: center;
+  color: white;
+  font-size: 150%;
+}
+
+.metric-hero-card {
+  border: 1px solid #2a2a2a;
+  border-left: 3px solid #d94801;
+  border-radius: 6px;
+  padding: 16px;
+  background: #111;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.metric-hero-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: #d94801;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.metric-hero-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #666;
+}
+
+.metric-trend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.metric-trend-arrow {
+  font-size: 13px;
+  color: #d94801;
+}
+
+.metric-trend-pct {
+  font-size: 15px;
+  font-weight: 700;
+  color: #d94801;
+}
+
+.metric-trend-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trend-up  { color: #4caf82; }
+.trend-down { color: #d94801; }
+
+.metric-summary {
+  font-size: 12px;
+  color: #999;
+  line-height: 1.5;
+  margin: 0;
+  margin-top: 4px;
+}

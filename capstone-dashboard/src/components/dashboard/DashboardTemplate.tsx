@@ -29,12 +29,21 @@ export interface FilterDescription {
     correspondingVariable: Record<string, any>
 }
 
+export interface DataViewProps<TRow, TFilter> {
+    selectedArea: string,
+    currentFilter: TFilter
+    inputRows: TRow[]
+    aggByLocation: Record<string, any>
+}
+
 const position: LatLngExpression = [20.5, -157.5];
 
 interface DashboardProps<TRow, TFilter extends Record<string, any>> {
     geoJSONPath: string,
     filterPosition: FilterPosition
     showMap: boolean,
+    // DataDisplayComponent: ({selectedArea, currentFilter, inputRows, aggTotals}: DataViewProps) => React.ReactNode
+    DataDisplayComponent: React.ComponentType<DataViewProps<TRow, TFilter>>
     uniqFunctions: {
         parseGeoJSONFn: (rawGeoJSON: any[]) => TRow[];
         establishFilterFn: (rows: TRow[]) => {
@@ -60,6 +69,7 @@ interface DashboardProps<TRow, TFilter extends Record<string, any>> {
 export default function DashboardTemplate<TRow, TFilter extends Record<string, any>> ({
     geoJSONPath,
     uniqFunctions,
+    DataDisplayComponent,
     showMap,
     filterPosition,
     getToolTip,
@@ -213,6 +223,15 @@ export default function DashboardTemplate<TRow, TFilter extends Record<string, a
                     )}
                 </div>}
             </div>
+
+            {selectedArea != "" && <div className={styles["data-panel"]}>
+                <DataDisplayComponent 
+                    selectedArea={selectedArea}
+                    currentFilter={currentFilter}
+                    inputRows={rowData}
+                    aggByLocation={processed.aggByLocation}
+                />
+            </div>}
         </div>
     );
 }
