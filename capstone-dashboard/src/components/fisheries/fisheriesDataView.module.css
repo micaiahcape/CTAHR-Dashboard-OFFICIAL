@@ -69,6 +69,16 @@
   margin-bottom: 2%;
 }
 
+.pie-breakdown-div {
+  display: flex;
+}
+
+.pie-chart {
+  width: 40%;
+  aspect-ratio: 1/1;
+  margin: 2% 5%;
+}
+
 .graph-option {
   color: grey;
 }
@@ -76,4 +86,63 @@
 .yr-option {
   border: 2px solid grey;
   margin: 0% 1%;
+}
+
+.format-option {
+    display: flex;
+    margin: 3% 0 5% 0
+}
+
+.format-option-toggle {
+    display: flex;
+    width: 60%;
+}
+
+.option-text {
+    color: grey;
+    margin: auto 3% auto 0;
+}
+
+.option-holder {
+    margin-bottom: 3%;
+    margin-top: 3%;
+}
+
+.format-option-toggle-left, .format-option-toggle-middle, .format-option-toggle-right {
+    color: white;
+    width: 33%;
+    border: 1px solid white;
+    font-size: 100%;
+    text-align: center;
+    padding: 1%;
+    user-select: none;
+    opacity: 0.5;
+}
+
+.format-option-toggle-left {
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+}
+
+.format-option-toggle-left:hover {
+    cursor: pointer;
+}
+
+.format-option-toggle-middle:hover {
+    cursor: pointer;
+}
+
+.format-option-toggle-right:hover {
+    cursor: pointer;
+}
+
+.format-option-toggle-right {
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+    border-left: none;
+}
+
+.format-option-toggle-left.active, .format-option-toggle-right.active, .format-option-toggle-middle.active {
+    background-color: #d94801;
+    opacity: 1;
 }

@@ -3,12 +3,12 @@ import dynamic from "next/dynamic";
 import { FisheriesDataRow, FisheryFilterSettings } from "./FisheriesDashboard2";
 import { DataViewProps } from "../dashboard/DashboardTemplate";
 import styles from "@/components/fisheries/fisheriesDataView.module.css"
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, BarElement, LineElement, Title, Tooltip, Legend, LineController, BarController } from 'chart.js'
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, BarElement, LineElement, ArcElement, Title, Tooltip, Legend, LineController, BarController, PieController } from 'chart.js'
 import { TreemapController, TreemapElement } from "chartjs-chart-treemap";
-import { Chart } from 'react-chartjs-2'
+import { Chart, Doughnut } from 'react-chartjs-2'
 // const LineChart = dynamic(() => import("../shared/LineChart"), { ssr: false });
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend, LineController, BarController, TreemapController, TreemapElement)
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, ArcElement, Title, Tooltip, Legend, LineController, BarController, TreemapController, PieController, TreemapElement)
 
 // format currency
 const formatCurrency = (value: number) =>
@@ -26,12 +26,13 @@ export default function FisheriesDataView ({
 }: DataViewProps<FisheriesDataRow, FisheryFilterSettings>) {
 
     const [yrMovingAvg, setYrMovingAvg] = useState<number>(0)
+    const [breakdownType, setBreakdownType] = useState<"pie"|"tree"|"raw">("pie")
 
     if (selectedArea == "") {
         return (<p>Select an area pls</p>)
     }
 
-    // sort the object.
+    /* ==================== BEGIN: LINE/BAR CHART ==================== */
 
     const sortedTotals = useMemo(() => {
         const sortableArray: any = []
@@ -103,43 +104,6 @@ export default function FisheriesDataView ({
 
     }, [selectedArea])
 
-    const treeMapValues = useMemo(() => {
-        // this only runs if no filters on the rows are applied.
-        const species_list = [...new Set(inputRows.map((r) => r.species_group))].sort()
-        const ecosystem_list = [...new Set(inputRows.map((r) => r.ecosystem_type))].sort()
-
-        const combination_total: Record<string, number> = {}
-
-        const filteredRows = inputRows.filter((row) => {
-            return (
-                (currentFilter.startYear === null || row.year >= currentFilter.startYear) &&
-                (currentFilter.endYear === null || row.year <= currentFilter.endYear) &&
-                (row.area_name === selectedArea)
-            )
-        })
-
-        filteredRows.forEach((row) => {
-            const keyCombination = `${row.ecosystem_type}_${row.species_group}`
-            if (!combination_total[keyCombination]) {
-                combination_total[keyCombination] = row.exchange_value
-            } else {
-                combination_total[keyCombination] += row.exchange_value
-            }
-        })
-
-        const arrayForTreeMap: Array<Record<string, any>> = []
-
-        Object.keys(combination_total).forEach((key) => {
-            arrayForTreeMap.push({
-                ecosystem: key.split("_")[0],
-                species: key.split("_")[1],
-                total: combination_total[key],
-            })
-        })
-
-        return arrayForTreeMap
-    }, [selectedArea, currentFilter])
-
     const getXYearMovingAverage = (numYears: number, totals: Array<number|null>) => {
         let movingTotal = 0;
         let nonNullValuesInSlidingWindow = 0;
@@ -194,32 +158,6 @@ export default function FisheriesDataView ({
         tension: 0.5,
     })
 
-    const treemapData = {
-        datasets: [{
-            data: treeMapValues,
-            key: 'total',
-            groups: ['species', 'ecosystem'],
-            spacing: 0.5,
-            borderWidth: 3,
-            borderColor: 'rgba(200,200,200,1)',
-            backgroundColor: '#d94801',
-            hoverBackgroundColor: '#c2645d',
-        }]
-    }
-
-    const treemapOptions = {
-        plugins: {
-            title: {
-                display: true,
-                text: "hhhhhhhh"
-            },
-            tooltip: {
-                enabled: true,   // Explicitly ensure tooltips are enabled
-            },
-        },
-    }
-
-
     const chartOption = {
         responsive: true,
         interaction: {
@@ -234,6 +172,139 @@ export default function FisheriesDataView ({
         },
     };
 
+    /* ==================== END: LINE/BAR CHART ==================== */
+
+    /* ==================== BEGIN: TREE/PIE CHART ==================== */
+
+    interface TreeMapEntry {
+        ecosystem: string,
+        species: string,
+        total: number,
+    }
+
+    const treeMapValues: TreeMapEntry[] = useMemo(() => {
+        // this only runs if no filters on the rows are applied.
+        const species_list = [...new Set(inputRows.map((r) => r.species_group))].sort()
+        const ecosystem_list = [...new Set(inputRows.map((r) => r.ecosystem_type))].sort()
+
+        const combination_total: Record<string, number> = {}
+
+        filteredRows.forEach((row) => {
+            const keyCombination = `${row.ecosystem_type}_${row.species_group}`
+            if (!combination_total[keyCombination]) {
+                combination_total[keyCombination] = row.exchange_value
+            } else {
+                combination_total[keyCombination] += row.exchange_value
+            }
+        })
+
+        const arrayForTreeMap: TreeMapEntry[] = []
+
+        Object.keys(combination_total).forEach((key) => {
+            arrayForTreeMap.push({
+                ecosystem: key.split("_")[0],
+                species: key.split("_")[1],
+                total: combination_total[key],
+            })
+        })
+
+        return arrayForTreeMap
+    }, [selectedArea, currentFilter])
+
+    console.log(treeMapValues)
+
+    // process pie chart data from the tree map data.
+
+    const pie_species_values: Record<string, number> = {}
+    const pie_ecosystem_values: Record<string, number> = {}
+
+    treeMapValues.forEach((item: TreeMapEntry) => {
+        if (!pie_species_values[item.species]) {
+            pie_species_values[item.species] = item.total
+        } else if (pie_species_values[item.species]) {
+            pie_species_values[item.species] += item.total
+        }
+
+        if (!pie_ecosystem_values[item.ecosystem]) {
+            pie_ecosystem_values[item.ecosystem] = item.total
+        } else if (pie_ecosystem_values[item.ecosystem]) {
+            pie_ecosystem_values[item.ecosystem] += item.total
+        }
+    })
+
+    const pie_species_values_sorted = Object.fromEntries(
+        Object.entries(pie_species_values).sort(([a], [b]) => a.localeCompare(b))
+    );
+
+    const pie_ecosystem_values_sorted = Object.fromEntries(
+        Object.entries(pie_ecosystem_values).sort(([a], [b]) => a.localeCompare(b))
+    );
+
+    const treemapData = {
+        datasets: [{
+            data: treeMapValues,
+            key: 'total',
+            groups: ['ecosystem', 'species'],
+            spacing: 0.5,
+            borderWidth: 6,
+            borderColor: 'rgba(200,200,200,1)',
+            backgroundColor: '#d94801',
+            hoverBackgroundColor: '#c2645d',
+        }]
+    }
+
+    const treemapOptions = {
+        plugins: {
+            tooltip: {
+                enabled: true,   // Explicitly ensure tooltips are enabled
+            },
+        },
+    }
+
+    const species_background_colors: Record<string, string> = {
+        "Deep 7 Bottomfish": "#f5cb42",
+        "Pelagics": "#f59342",
+        "Reef-Associated": "#d94801",
+        "Shallow Bottomfish": "#8c340e",
+    }
+
+    const ecosystem_background_colors: Record<string, string> = {
+        "Coastal — Open Ocean": "#c4a699",
+        "Inshore — Reef": "#f0ebe9"
+    }
+
+    const speciesPieData = {
+        labels: Object.keys(pie_species_values_sorted),
+        datasets: [{
+            label: "Breakdown by Species",
+            data: Object.values(pie_species_values_sorted),
+            backgroundColor: Object.keys(pie_species_values_sorted).map((e: string) => species_background_colors[e]),
+            hoverOffset: 5,
+            borderWidth: 3,
+            borderColor: "white"
+        }]
+    }
+
+    const ecosystemPieData = {
+        labels: Object.keys(pie_ecosystem_values_sorted),
+        datasets: [{
+            label: "Breakdown by Ecosystem",
+            data: Object.values(pie_ecosystem_values_sorted),
+            backgroundColor: Object.keys(pie_ecosystem_values_sorted).map((e: string) => ecosystem_background_colors[e]),
+            hoverOffset: 5,
+            borderWidth: 3,
+            borderColor: "white"
+        }]
+    }
+
+    const pieOptions = {
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+
     const currentExchangeValue = sortedTotals[selectedArea].exchange_value
     const rank = sortedTotals[selectedArea].rank
     const num_locations = Object.keys(sortedTotals).length
@@ -247,105 +318,48 @@ export default function FisheriesDataView ({
                 <div className={styles["metric-hero-label"]}>TOTAL EXCHANGE VALUE</div>
                 <div className={styles["metric-trend"]}>Higher than {num_locations - rank} of {num_locations} catchment areas ({percentile}%)</div>
             </div>
-            {/* <p>{JSON.stringify(trendsForLocation)}</p> */}
-            {/* <p className={styles["full-breakdown-header"]}>The Full Breakdown</p> */}
 
-            <p className={styles["graph-title"]}>How this exchange value is split</p>
-
-            <Chart type="treemap" data={treemapData} options={treemapOptions} />
-    
-            <p className={styles["graph-title"]}>Total exchange value by year</p>
-            <p className={styles["graph-option"]}>Show <select name="" id="" onChange={(e) => setYrMovingAvg(Number(e.target.value))} className={styles["yr-option"]}>
-                <option key={0} value={0} selected>--</option>
-                {Array.from({ length: 10 }, (_, i) => (
-                    <option key={i} value={i+1}>{i + 1}-year</option>
-                ))}
-                </select>moving average
-            </p>
+            <div>
+                <p className={styles["graph-title"]}>Total exchange value by year</p>
+                <p className={styles["graph-option"]}>Show <select name="" id="" onChange={(e) => setYrMovingAvg(Number(e.target.value))} className={styles["yr-option"]}>
+                    <option key={0} value={0} selected>--</option>
+                    {Array.from({ length: 10 }, (_, i) => (
+                        <option key={i} value={i+1}>{i + 1}-year</option>
+                    ))}
+                    </select>moving average
+                </p>
+                <Chart type="bar" data={trendDataForChartJS} options={chartOption}/>
+            </div>
             
-            <Chart type="bar" data={trendDataForChartJS} options={chartOption}/>
+            <div>
+                <p className={styles["graph-title"]}>How this exchange value is split</p>
 
-            
+                <div className={styles["format-option"]}>
+                    <p className={styles["option-text"]}>View as</p>
+                    <div className={styles["format-option-toggle"]}>
+                        <p className={`${styles["format-option-toggle-left"]} ${breakdownType == "pie" ? styles.active : ""}`} onClick={() => setBreakdownType("pie")}>{breakdownType == "pie" ? "Pie ☑" : "Pie"}</p>
+                        <p className={`${styles["format-option-toggle-middle"]} ${breakdownType == "tree" ? styles.active : ""}`} onClick={() => setBreakdownType("tree")}>{breakdownType == "tree" ? "Tree ☑" : "Tree"}</p>
+                        <p className={`${styles["format-option-toggle-right"]} ${breakdownType == "raw" ? styles.active : ""}`} onClick={() => setBreakdownType("raw")}>{breakdownType == "raw" ? "Raw ☑" : "Raw"}</p>
+                    </div>
+                </div>
+                
+                {breakdownType == "pie" && (
+                    <div className={styles["pie-breakdown-div"]}>
+                        <div className={styles["pie-chart"]}><Doughnut data={speciesPieData} options={pieOptions}/></div>
+                        <div className={styles["pie-chart"]}><Doughnut data={ecosystemPieData} options={pieOptions}/></div>
+                    </div>
+                )}
 
-            <p>{JSON.stringify(treeMapValues)}</p>
+                {breakdownType == "tree" && <Chart type="treemap" data={treemapData}/>}
+
+                {breakdownType == "raw" && <p>coming soon...</p>}
+
+                
+            </div>
         </div>
     )
 
     /*return (<>
-        <div className="viz-header">
-            <div>
-                <div className="data-panel-title">
-                    {dataset === "comm" ? selectedArea : `${selectedArea} County`}
-                </div>
-                <div className="data-panel-subtitle">
-                    {tableRows.length} record{tableRows.length !== 1 ? "s" : ""}&nbsp;&mdash;&nbsp;Total {formatCurrency(tableTotal)}
-                </div>
-            </div>
-            <button className="data-panel-close" onClick={() => resetFiltersOnClose()}>✕</button>
-        </div>
-
-        {(() => {
-            const fishAccent = trendPct !== null && trendIsUp ? "#4caf82" : "#d94801";
-            return (
-            <>
-                <div className="metric-hero-card" style={trendPct !== null ? { borderLeftColor: fishAccent } : undefined}>
-
-                    <div className="metric-hero-value" style={trendPct !== null ? { color: fishAccent } : undefined}>{formatCurrency(tableTotal)}</div>
-                    <div className="metric-hero-label">TOTAL EXCHANGE VALUE</div>
-
-                    {trendPct !== null && (
-                        <div className="metric-trend">
-                        <span className="metric-trend-arrow" style={{ color: fishAccent }}>
-                            {trendIsUp ? "▲" : "▼"}
-                        </span>
-                        <span className="metric-trend-pct" style={{ color: fishAccent }}>
-                            {Math.abs(trendPct).toFixed(1)}%
-                        </span>
-                        <span className={`metric-trend-label ${trendIsUp ? "trend-up" : "trend-down"}`}>
-                            {trendLabel}
-                        </span>
-                        </div>
-                    )}
-
-                    {summaryText && <p className="metric-summary">{summaryText}</p>}
-                </div>
-
-                {yearEntries.length > 0 && (
-                <div className="chart-section">
-                    <div className="chart-section-label">Exchange Value Trend by Year</div>
-                    <LineChart entries={yearEntries} color={fishAccent} />
-                </div>)}
-            </>);
-        })()}
-
-        {speciesEntries.length > 0 && (
-            <div className="chart-section">
-            <div className="chart-section-label">By Species Group</div>
-            {speciesEntries.map(([name, value]) => (
-                <div key={name} className="bar-row">
-                <div className="bar-name" title={name}>{name}</div>
-                <div className="bar-track">
-                    <div className="bar-fill" style={{ width: `${(value / maxSpecies) * 100}%` }} />
-                </div>
-                <div className="bar-value">{formatCurrency(value)}</div>
-                </div>
-            ))}
-            </div>
-        )}
-
-        {ecosystemEntries.length > 0 && (
-        <div className="chart-section">
-            <div className="chart-section-label">By Ecosystem Type</div>
-            {ecosystemEntries.map(([name, value]) => (
-                <div key={name} className="bar-row">
-                    <div className="bar-name" title={name}>{name}</div>
-                    <div className="bar-track">
-                        <div className="bar-fill" style={{ width: `${(value / maxEco) * 100}%` }} />
-                    </div>
-                    <div className="bar-value">{formatCurrency(value)}</div>
-                </div>
-            ))}
-        </div>)}
 
         <div className="raw-data-section">
             <button className="raw-data-toggle" onClick={() => setShowRawData((v) => !v)}>
