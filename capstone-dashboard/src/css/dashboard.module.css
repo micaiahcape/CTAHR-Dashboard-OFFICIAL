@@ -85,6 +85,7 @@
 
 .data-panel {
   width: 50%;
+  overflow-y: scroll;
 }
 
 /* Tab row */

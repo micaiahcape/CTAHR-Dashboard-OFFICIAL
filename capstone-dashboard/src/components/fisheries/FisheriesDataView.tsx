@@ -4,10 +4,11 @@ import { FisheriesDataRow, FisheryFilterSettings } from "./FisheriesDashboard2";
 import { DataViewProps } from "../dashboard/DashboardTemplate";
 import styles from "@/components/fisheries/fisheriesDataView.module.css"
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, BarElement, LineElement, Title, Tooltip, Legend, LineController, BarController } from 'chart.js'
+import { TreemapController, TreemapElement } from "chartjs-chart-treemap";
 import { Chart } from 'react-chartjs-2'
 // const LineChart = dynamic(() => import("../shared/LineChart"), { ssr: false });
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend, LineController, BarController)
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend, LineController, BarController, TreemapController, TreemapElement)
 
 // format currency
 const formatCurrency = (value: number) =>
@@ -53,10 +54,20 @@ export default function FisheriesDataView ({
         return sortedObject
     }, [currentFilter])
 
+    const filteredRows = useMemo(() => {
+        return inputRows.filter((row) => {
+            return (
+                (currentFilter.startYear === null || row.year >= currentFilter.startYear) &&
+                (currentFilter.endYear === null || row.year <= currentFilter.endYear) &&
+                (currentFilter.species === "All Species" || row.species_group === currentFilter.species) &&
+                (currentFilter.ecosystem === "All Ecosystems" || row.ecosystem_type === currentFilter.ecosystem) &&
+                (row.area_name === selectedArea)
+            )
+        })
+    }, [selectedArea, currentFilter])
+
     const trendsForLocation = useMemo(() => {
-
         const year_list = [...new Set(inputRows.map((d) => d.year))].sort((a, b) => a - b)
-
         const filteredRows = inputRows.filter((row) => {
             return (
                 // we disregard filtering out the year because we would use the entire range of years to calculate 3-yr, 5-yr, and 10-yr moving averages.
@@ -92,6 +103,43 @@ export default function FisheriesDataView ({
 
     }, [selectedArea])
 
+    const treeMapValues = useMemo(() => {
+        // this only runs if no filters on the rows are applied.
+        const species_list = [...new Set(inputRows.map((r) => r.species_group))].sort()
+        const ecosystem_list = [...new Set(inputRows.map((r) => r.ecosystem_type))].sort()
+
+        const combination_total: Record<string, number> = {}
+
+        const filteredRows = inputRows.filter((row) => {
+            return (
+                (currentFilter.startYear === null || row.year >= currentFilter.startYear) &&
+                (currentFilter.endYear === null || row.year <= currentFilter.endYear) &&
+                (row.area_name === selectedArea)
+            )
+        })
+
+        filteredRows.forEach((row) => {
+            const keyCombination = `${row.ecosystem_type}_${row.species_group}`
+            if (!combination_total[keyCombination]) {
+                combination_total[keyCombination] = row.exchange_value
+            } else {
+                combination_total[keyCombination] += row.exchange_value
+            }
+        })
+
+        const arrayForTreeMap: Array<Record<string, any>> = []
+
+        Object.keys(combination_total).forEach((key) => {
+            arrayForTreeMap.push({
+                ecosystem: key.split("_")[0],
+                species: key.split("_")[1],
+                total: combination_total[key],
+            })
+        })
+
+        return arrayForTreeMap
+    }, [selectedArea, currentFilter])
+
     const getXYearMovingAverage = (numYears: number, totals: Array<number|null>) => {
         let movingTotal = 0;
         let nonNullValuesInSlidingWindow = 0;
@@ -121,8 +169,6 @@ export default function FisheriesDataView ({
 
     const labels = trendsForLocation.years
 
-    console.log(trendsForLocation)
-
     const trendDataForChartJS = {
         labels,
         datasets: [
@@ -147,6 +193,32 @@ export default function FisheriesDataView ({
         order: 0,
         tension: 0.5,
     })
+
+    const treemapData = {
+        datasets: [{
+            data: treeMapValues,
+            key: 'total',
+            groups: ['species', 'ecosystem'],
+            spacing: 0.5,
+            borderWidth: 3,
+            borderColor: 'rgba(200,200,200,1)',
+            backgroundColor: '#d94801',
+            hoverBackgroundColor: '#c2645d',
+        }]
+    }
+
+    const treemapOptions = {
+        plugins: {
+            title: {
+                display: true,
+                text: "hhhhhhhh"
+            },
+            tooltip: {
+                enabled: true,   // Explicitly ensure tooltips are enabled
+            },
+        },
+    }
+
 
     const chartOption = {
         responsive: true,
@@ -177,6 +249,10 @@ export default function FisheriesDataView ({
             </div>
             {/* <p>{JSON.stringify(trendsForLocation)}</p> */}
             {/* <p className={styles["full-breakdown-header"]}>The Full Breakdown</p> */}
+
+            <p className={styles["graph-title"]}>How this exchange value is split</p>
+
+            <Chart type="treemap" data={treemapData} options={treemapOptions} />
     
             <p className={styles["graph-title"]}>Total exchange value by year</p>
             <p className={styles["graph-option"]}>Show <select name="" id="" onChange={(e) => setYrMovingAvg(Number(e.target.value))} className={styles["yr-option"]}>
@@ -188,6 +264,10 @@ export default function FisheriesDataView ({
             </p>
             
             <Chart type="bar" data={trendDataForChartJS} options={chartOption}/>
+
+            
+
+            <p>{JSON.stringify(treeMapValues)}</p>
         </div>
     )
 
