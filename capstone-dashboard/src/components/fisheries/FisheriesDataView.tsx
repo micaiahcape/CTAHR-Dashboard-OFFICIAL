@@ -3,11 +3,11 @@ import dynamic from "next/dynamic";
 import { FisheriesDataRow, FisheryFilterSettings } from "./FisheriesDashboard2";
 import { DataViewProps } from "../dashboard/DashboardTemplate";
 import styles from "@/components/fisheries/fisheriesDataView.module.css"
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js'
-import { Line } from "react-chartjs-2";
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, BarElement, LineElement, Title, Tooltip, Legend, LineController, BarController } from 'chart.js'
+import { Chart } from 'react-chartjs-2'
 // const LineChart = dynamic(() => import("../shared/LineChart"), { ssr: false });
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend)
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend, LineController, BarController)
 
 // format currency
 const formatCurrency = (value: number) =>
@@ -23,6 +23,8 @@ export default function FisheriesDataView ({
     inputRows,
     aggByLocation,
 }: DataViewProps<FisheriesDataRow, FisheryFilterSettings>) {
+
+    const [yrMovingAvg, setYrMovingAvg] = useState<number>(0)
 
     if (selectedArea == "") {
         return (<p>Select an area pls</p>)
@@ -83,145 +85,87 @@ export default function FisheriesDataView ({
             }
         }
 
-        const getXYearMovingAverage = (numYears: number) => {
-            let movingTotal = 0;
-            let nonNullValuesInSlidingWindow = 0;
-            const movingYearArray = []
-            for (let i = 0; i < totals.length; i++) {
-                if (totals[i] !== null) {
-                    nonNullValuesInSlidingWindow += 1
-                    movingTotal += Number(totals[i])
-                }
-
-                if (i < numYears-1) {
-                    movingYearArray.push(null)
-                } else {
-                    if (totals[i - numYears] !== null) {
-                        nonNullValuesInSlidingWindow -= 1
-                        movingTotal -= Number(totals[i - numYears])
-                    }
-
-                    if (nonNullValuesInSlidingWindow == 0) {
-                        movingYearArray.push(null)
-                    } else {
-                        movingYearArray.push(movingTotal)
-                    }
-                }
-            }
-            return movingYearArray
-        }
-
         return ({
             years: year_list,
             byYear: totals,
-            movingAvg3yr: getXYearMovingAverage(3),
-            movingAvg5yr: getXYearMovingAverage(5),
-            movingAvg10yr: getXYearMovingAverage(10),
         })
 
     }, [selectedArea])
 
-    console.log(trendsForLocation)
+    const getXYearMovingAverage = (numYears: number, totals: Array<number|null>) => {
+        let movingTotal = 0;
+        let nonNullValuesInSlidingWindow = 0;
+        const movingYearArray = []
+        for (let i = 0; i < totals.length; i++) {
+            if (totals[i] !== null) {
+                nonNullValuesInSlidingWindow += 1
+                movingTotal += Number(totals[i])
+            }
 
-    const options = {
-        responsive: true,
-        plugins: {
-            legend: {
-                position: 'top' as const
-            },
-            title: {
-                display: true,
-                text: 'Chart.js Line Chart'
+            if (i < numYears - 1) {
+                movingYearArray.push(null)
+            } else { 
+                if (i >= numYears && totals[i - numYears] !== null) {
+                    nonNullValuesInSlidingWindow -= 1
+                    movingTotal -= Number(totals[i - numYears])
+                }
+                if (nonNullValuesInSlidingWindow == 0) {
+                    movingYearArray.push(null)
+                } else {
+                    movingYearArray.push(movingTotal / nonNullValuesInSlidingWindow)
+                }
             }
         }
+        return movingYearArray
     }
 
-    const labels = ['January', 'February', 'March', 'April', 'May', 'June', 'July']
+    const labels = trendsForLocation.years
 
-    const data = {
+    console.log(trendsForLocation)
+
+    const trendDataForChartJS = {
         labels,
         datasets: [
             {
-            label: 'Dataset 1',
-            data: [50, 70, 65, 20, 35, 60, 15],
-            borderColor: 'rgb(255, 99, 132)',
-            backgroundColor: 'rgba(255, 99, 132, 0.5)'
+                type: 'bar' as const,
+                label: 'Total Exchange Value (yearly)',
+                data: trendsForLocation.byYear,
+                backgroundColor: '#d94801',
+                hoverBorderColor: "white",
+                hoverBorderWidth: 3,
+                order: 1
             }
         ]
     }
+
+    if (yrMovingAvg > 0) trendDataForChartJS.datasets.push({
+        type: 'line' as const,
+        label: `${yrMovingAvg}-year moving avg`,
+        data: getXYearMovingAverage(yrMovingAvg, trendsForLocation.byYear),
+        backgroundColor: 'white',
+        borderColor: 'white',
+        order: 0,
+        tension: 0.5,
+    })
+
+    const chartOption = {
+        responsive: true,
+        interaction: {
+            mode: 'index',     // Triggers strictly when hovering over a point (use 'index' for vertical slice)
+            intersect: false,   // Requires the cursor to actually touch the point
+        },
+
+        plugins: {
+            tooltip: {
+                enabled: true,   // Explicitly ensure tooltips are enabled
+            },
+        },
+    };
 
     const currentExchangeValue = sortedTotals[selectedArea].exchange_value
     const rank = sortedTotals[selectedArea].rank
     const num_locations = Object.keys(sortedTotals).length
     const percentile = ((num_locations - rank) / num_locations).toFixed(2)
-
-    // ----------------------------------
-    // Viz panel data
-    // ----------------------------------
-    
-
-    /*
-    const panelRows = selectedArea
-        ? filteredRows.filter((r) => r.area_name === selectedArea)
-        : [];
-
-    const byYear: Record<number, number> = {};
-    const bySpecies: Record<string, number> = {};
-    const byEcosystem: Record<string, number> = {};
-
-    console.log(panelRows)
-
-    panelRows.forEach((row) => {
-        byYear[row.year] = (byYear[row.year] || 0) + row.exchange_value;
-        bySpecies[row.species_group] = (bySpecies[row.species_group] || 0) + row.exchange_value;
-        byEcosystem[row.ecosystem_type] = (byEcosystem[row.ecosystem_type] || 0) + row.exchange_value;
-    });
-
-    const yearEntries = Object.entries(byYear)
-        .map(([k, v]) => [Number(k), v] as [number, number])
-        .sort(([a], [b]) => a - b);
-
-    console.log(yearEntries)
-
-    const speciesEntries = Object.entries(bySpecies).sort(([, a], [, b]) => b - a);
-    const ecosystemEntries = Object.entries(byEcosystem).sort(([, a], [, b]) => b - a);
-
-    const maxSpecies = Math.max(...speciesEntries.map(([, v]) => v), 1);
-    const maxEco = Math.max(...ecosystemEntries.map(([, v]) => v), 1);
-
-    const tableTotal = panelRows.reduce((sum, r) => sum + r.exchange_value, 0);
-    const tableRows = panelRows
-        .slice()
-        .sort((a, b) => a.year !== b.year ? a.year - b.year : a.species_group.localeCompare(b.species_group));
-
-    let trendPct: number | null = null;
-    let firstYear: number | null = null;
-    let lastYear: number | null = null;
-    if (yearEntries.length >= 2) {
-        firstYear = yearEntries[0][0];
-        lastYear = yearEntries[yearEntries.length - 1][0];
-        const firstVal = yearEntries[0][1];
-        const lastVal = yearEntries[yearEntries.length - 1][1];
-        if (firstVal > 0) trendPct = ((lastVal - firstVal) / firstVal) * 100;
-    }
-
-    const topSpecies = speciesEntries[0]?.[0] ?? null;
-    const topEcosystem = ecosystemEntries[0]?.[0] ?? null;
-
-    const trendIsUp = trendPct !== null && trendPct > 0;
-    const trendLabel = trendIsUp ? "Improving" : "Declining";
-
-    const summaryText = (() => {
-        const parts: string[] = [];
-        if (trendPct !== null && firstYear && lastYear) {
-        parts.push(
-            `Exchange value ${trendIsUp ? "improved" : "declined"} ${Math.abs(trendPct).toFixed(1)}% from ${firstYear} to ${lastYear}.`
-        );
-        }
-        if (topSpecies) parts.push(`${topSpecies} contributed the most across species.`);
-        if (topEcosystem) parts.push(`The ${topEcosystem} ecosystem was the top contributor.`);
-        return parts.join(" ");
-    })();*/
 
     return (
         <div className={styles["full-data-view-container"]}>
@@ -231,9 +175,19 @@ export default function FisheriesDataView ({
                 <div className={styles["metric-hero-label"]}>TOTAL EXCHANGE VALUE</div>
                 <div className={styles["metric-trend"]}>Higher than {num_locations - rank} of {num_locations} catchment areas ({percentile}%)</div>
             </div>
-            <p>{JSON.stringify(trendsForLocation)}</p>
-
-            <Line options={options} data={data} />
+            {/* <p>{JSON.stringify(trendsForLocation)}</p> */}
+            {/* <p className={styles["full-breakdown-header"]}>The Full Breakdown</p> */}
+    
+            <p className={styles["graph-title"]}>Total exchange value by year</p>
+            <p className={styles["graph-option"]}>Show <select name="" id="" onChange={(e) => setYrMovingAvg(Number(e.target.value))} className={styles["yr-option"]}>
+                <option key={0} value={0} selected>--</option>
+                {Array.from({ length: 10 }, (_, i) => (
+                    <option key={i} value={i+1}>{i + 1}-year</option>
+                ))}
+                </select>moving average
+            </p>
+            
+            <Chart type="bar" data={trendDataForChartJS} options={chartOption}/>
         </div>
     )
 

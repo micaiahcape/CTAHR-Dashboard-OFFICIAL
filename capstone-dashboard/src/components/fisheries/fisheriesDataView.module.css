@@ -6,21 +6,22 @@
   text-align: center;
   color: white;
   font-size: 150%;
+  margin-bottom: 3%;
 }
 
 .metric-hero-card {
   border: 1px solid #2a2a2a;
   border-left: 3px solid #d94801;
   border-radius: 6px;
-  padding: 16px;
+  padding: 3%;
   background: #111;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  margin-bottom: 5%;
 }
 
 .metric-hero-value {
-  font-size: 26px;
+  font-size: 175%;
   font-weight: 700;
   color: #d94801;
   letter-spacing: -0.5px;
@@ -28,7 +29,7 @@
 }
 
 .metric-hero-label {
-  font-size: 10px;
+  font-size: 80%;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   color: #666;
@@ -57,13 +58,22 @@
   font-weight: 600;
 }
 
-.trend-up  { color: #4caf82; }
-.trend-down { color: #d94801; }
+.full-breakdown-header {
+  font-size: 180%;
+}
 
-.metric-summary {
-  font-size: 12px;
-  color: #999;
-  line-height: 1.5;
-  margin: 0;
-  margin-top: 4px;
+.graph-title {
+  font-size: 140%;
+  padding: 0.5% 2%;
+  border-left: 3px solid white;
+  margin-bottom: 2%;
+}
+
+.graph-option {
+  color: grey;
+}
+
+.yr-option {
+  border: 2px solid grey;
+  margin: 0% 1%;
 }
