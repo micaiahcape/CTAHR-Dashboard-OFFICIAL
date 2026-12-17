@@ -330,7 +330,7 @@ export default function FisheriesDataView ({
                 </p>
                 <Chart type="bar" data={trendDataForChartJS} options={chartOption}/>
             </div>
-            
+            <br />
             <div>
                 <p className={styles["graph-title"]}>How this exchange value is split</p>
 
@@ -343,12 +343,33 @@ export default function FisheriesDataView ({
                     </div>
                 </div>
                 
-                {breakdownType == "pie" && (
-                    <div className={styles["pie-breakdown-div"]}>
+                {breakdownType == "pie" && (<>
+                    <div className={styles["legend-breakdown-div"]}>
+                        <div className={styles["pie-chart-legend"]}>
+                            <p className={styles["pie-chart-title"]}>By species</p>
+                            {Object.keys(pie_species_values_sorted).map((key: string) => (
+                                <div className={styles["pie-chart-legend-indiv"]}>
+                                    <div style={{backgroundColor: species_background_colors[key]}} className={styles["pie-chart-legend-color"]}></div>
+                                    <p className={styles["pie-chart-legend-text"]}>{key}</p>
+                                </div>
+                            ))}
+                        </div>
                         <div className={styles["pie-chart"]}><Doughnut data={speciesPieData} options={pieOptions}/></div>
+                    </div>
+                    <br />
+                    <div className={styles["legend-breakdown-div"]}>
+                        <div className={styles["pie-chart-legend"]}>
+                            <p className={styles["pie-chart-title"]}>By Ecosystem</p>
+                            {Object.keys(pie_ecosystem_values_sorted).map((key: string) => (
+                                <div className={styles["pie-chart-legend-indiv"]}>
+                                    <div style={{backgroundColor: ecosystem_background_colors[key]}} className={styles["pie-chart-legend-color"]}></div>
+                                    <p className={styles["pie-chart-legend-text"]}>{key}</p>
+                                </div>
+                            ))}
+                        </div>
                         <div className={styles["pie-chart"]}><Doughnut data={ecosystemPieData} options={pieOptions}/></div>
                     </div>
-                )}
+                </>)}
 
                 {breakdownType == "tree" && <Chart type="treemap" data={treemapData}/>}
 

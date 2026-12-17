@@ -76,9 +76,37 @@
 .pie-chart {
   width: 40%;
   aspect-ratio: 1/1;
-  margin: 2% 5%;
 }
 
+.legend-breakdown-div {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly
+}
+
+.pie-chart-legend {
+  width: 40%;
+}
+
+.pie-chart-title {
+  font-size: 135%;
+  margin-bottom: 5%;
+}
+
+.pie-chart-legend-indiv {
+  display: flex;
+  width: 100%;
+  margin: 2% 0
+}
+
+.pie-chart-legend-color {
+  width: 10%;
+  aspect-ratio: 1/1;
+}
+
+.pie-chart-legend-text {
+  margin: auto 0 auto 3%;
+}
 .graph-option {
   color: grey;
 }
